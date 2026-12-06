@@ -257,6 +257,14 @@ background:color-mix(in srgb,var(--c) 16%,var(--card));color:color-mix(in srgb,v
 .sum .now{font-size:15px}
 .cele{text-align:center}
 .blk.tst{min-width:56px}
+.wsrow{border:2px solid var(--line);border-radius:18px;padding:8px 10px 10px;margin-top:10px;background:var(--bg)}
+.wsrow.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--card))}
+.wsh{display:flex;align-items:center;gap:8px}
+.wse{font-size:34px;background:none;border:0;padding:0;line-height:1}
+.wst{flex:1;min-width:0}.wst b{font-family:var(--letter);font-size:22px}.wst small{display:block;font-size:13px;color:var(--mute)}
+.wsck{color:var(--ok);font-size:22px;font-weight:700;min-width:20px}
+.wspad{margin-top:6px;display:flex;justify-content:center;overflow:hidden}
+.wspad canvas{display:block;touch-action:none;background:var(--card);border-radius:12px;cursor:crosshair}
 .lvb.sh{border-color:color-mix(in srgb,var(--c3) 55%,var(--card));background:color-mix(in srgb,var(--c3) 12%,var(--card))}
 .shop{display:grid;gap:8px;margin:10px 0}
 .pmbox a.shopb{display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;font-size:22px;margin-top:0;box-sizing:border-box}
@@ -703,11 +711,11 @@ function pinForgot(){
   $('#pback').onclick=function(){openLedger();};
 }
 var SHOP=['티니핑','포켓몬스터','장난감'];
-function shopURL(term,amt){return 'https://search.shopping.naver.com/search/all?query='+encodeURIComponent(term)+'&maxPrice='+amt;}
+function shopURL(term,amt){return 'https://www.coupang.com/np/search?q='+encodeURIComponent(term)+'&channel=user&isPriceRange=true&minPrice=100&maxPrice='+amt;}
 function openShop(){var amt=Math.max(0,earned()-paid());
-  showPM('<h2>🛍️ 쇼핑하기</h2><p class="lead">지금 모은 돈 <b>'+won(amt)+'원</b>으로 살 수 있는 장난감을 네이버 쇼핑에서 찾아봐요.</p>'+
+  showPM('<h2>🛍️ 쇼핑하기</h2><p class="lead">지금 모은 돈 <b>'+won(amt)+'원</b>으로 살 수 있는 장난감을 쿠팡에서 찾아봐요.</p>'+
   (amt>0?'<div class="shop">'+SHOP.map(function(t){return '<a class="btn go shopb" href="'+shopURL(t,amt)+'" target="_blank" rel="noopener">'+t+'<small>'+won(amt)+'원 이하 상품만 보기</small></a>';}).join('')+'</div>'+
-    '<p class="small">버튼을 누르면 네이버 쇼핑이 새 창으로 열리고, 가격 필터가 '+won(amt)+'원 이하로 맞춰져 있어요. 배송비는 따로 들 수 있어요. 갖고 싶은 게 생기면 부모님께 보여 드려요.</p>'
+    '<p class="small">버튼을 누르면 쿠팡이 새 창으로 열리고, 가격 필터를 '+won(amt)+'원 이하로 맞춰서 보내요. 배송비는 따로 들 수 있어요. 갖고 싶은 게 생기면 부모님께 보여 드려요.</p>'
    :'<p class="small">아직 모은 돈이 없어요. 단원을 끝내면 돈이 모여요.</p>')+
   '<button class="btn" id="pclose">닫기</button>');}
 $('#wallet').onclick=function(){openLedger();};
@@ -815,7 +823,7 @@ function viewWrite(){var u=U();if(u.type==='word')return viewWordWrite(u);
   var check=function(){if(p.wu&&p.wl&&tw.every(Boolean))complete(u,'write');};
   var seg='<div class="seg seg3" role="group" aria-label="쓰기 고르기">'+[['U','대문자 '+d.l,p.wu],['L','소문자 '+d.l.toLowerCase(),p.wl],['W','단어 '+tw.filter(Boolean).length+'/5',tw.every(Boolean)]].map(function(x){return '<button class="btn" data-k="'+x[0]+'" aria-pressed="'+(writeCase===x[0])+'">'+x[1]+(x[2]?' ✓':'')+'</button>';}).join('')+'</div>';
   var wireSeg=function(){stage.querySelectorAll('[data-k]').forEach(function(b){b.onclick=function(){writeCase=b.getAttribute('data-k');twst=null;render();};});};
-  if(writeCase==='W'){traceWords({key:u.key,items:u.words,done:tw,head:seg,color:color,title:'예시 단어 따라 쓰기',allMsg:'단어 5개를 모두 썼어요!',
+  if(writeCase==='W'){worksheet({key:u.key,items:u.words,done:tw,head:seg,color:color,title:'예시 단어 따라 쓰기',allMsg:'단어 5개를 모두 썼어요!',
     next:(p.wu&&p.wl)?['다음: 말하기','speak']:[!p.wu?'대문자 '+d.l+' 쓰러 가기':'소문자 '+d.l.toLowerCase()+' 쓰러 가기',!p.wu?'wU':'wL'],onAll:check});wireSeg();return;}
   var txt=writeCase==='U'?d.l:d.l.toLowerCase(),G=glyph(txt),all=p.wu&&p.wl&&tw.every(Boolean);
   stage.innerHTML=seg+'<div class="pad"><canvas id="cv" aria-label="'+txt+' 쓰기 칸. 숫자 순서와 화살표 방향대로 써요."></canvas></div>'+
@@ -847,11 +855,52 @@ function viewWordWrite(u){var p=P(u.key),ww=arr(p,'ww',5),tw=arr(p,'tw',5),color
   if(['S','W'].indexOf(wmodeW)<0)wmodeW='S';
   var seg='<div class="seg" role="group" aria-label="쓰기 고르기"><button class="btn" data-m="S" aria-pressed="'+(wmodeW==='S')+'">철자 맞추기 '+ww.filter(Boolean).length+'/5'+(ww.every(Boolean)?' ✓':'')+'</button><button class="btn" data-m="W" aria-pressed="'+(wmodeW==='W')+'">따라 쓰기 '+tw.filter(Boolean).length+'/5'+(tw.every(Boolean)?' ✓':'')+'</button></div>';
   if(wmodeW==='S')spellBoard({items:u.words,done:ww,key:u.key,title:'듣고 철자를 맞춰 써요',allMsg:'5개 모두 맞췄어요!',next:tw.every(Boolean)?['다음: 말하기','speak']:['따라 쓰기로','wtrace'],onAll:check,head:seg});
-  else traceWords({key:u.key,items:u.words,done:tw,head:seg,color:color,title:'단어 따라 쓰기',allMsg:'단어 5개를 모두 썼어요!',next:ww.every(Boolean)?['다음: 말하기','speak']:['철자 맞추기로','wspell'],onAll:check});
+  else worksheet({key:u.key,items:u.words,done:tw,head:seg,color:color,title:'단어 따라 쓰기',allMsg:'단어 5개를 모두 썼어요!',next:ww.every(Boolean)?['다음: 말하기','speak']:['철자 맞추기로','wspell'],onAll:check});
   stage.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){wmodeW=b.getAttribute('data-m');sel=-1;spell=null;twst=null;render();};});
 }
 
-/* ---------- 단어 따라 쓰기: 한 글자씩 흐린 획순 위에 쓰고, 맞으면 저절로 다음 글자로 ---------- */
+/* ---------- 단어 쓰기 연습장: 단어 여러 개를 한 화면에서 통째로 따라 쓰기 ---------- */
+var wsS=null;
+function wordGuide(w){var L=[],cur=8;w.toLowerCase().split('').forEach(function(ch){if(!/[a-z]/.test(ch)){cur+=22;return;}
+  var G=glyph(ch),x0=1e9,x1=-1e9;G.forEach(function(s){s.pts.forEach(function(p){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);});});if(x1-x0<6){x0-=4;x1+=4;}
+  L.push({ch:ch,G:G,dx:cur-x0});cur+=(x1-x0)+12;});return {L:L,W:cur-12+8};}
+function judgeWord(g,strokes){var up=[];strokes.map(dens).forEach(function(s){up=up.concat(s);});var gp=[];
+  var per=g.L.map(function(l){var pts=[];l.G.forEach(function(s){s.pts.forEach(function(p){pts.push([p[0]+l.dx,p[1]]);});});gp=gp.concat(pts);return pts.length?pts.filter(function(p){return near(p,up,9);}).length/pts.length:0;});
+  var prec=up.length?up.filter(function(p){return near(p,gp,10);}).length/up.length:0;
+  return {per:per,ok:per.map(function(v){return v>=.72;}),prec:prec};}
+function worksheet(c){var n=c.items.length,done=c.done,cnt=done.filter(Boolean).length,all=cnt===n;
+  if(!wsS||wsS.key!==c.key)wsS={key:c.key,st:c.items.map(function(){return [];}),ok:c.items.map(function(){return [];})};
+  stage.innerHTML=(c.head||'')+'<h2 class="sub">'+c.title+'<span>'+cnt+' / '+n+'</span></h2>'+
+  '<p class="hint" style="margin-top:0">흐린 글자 위를 손가락으로 따라 써요. 단어를 다 쓰면 저절로 확인해요.</p>'+
+  c.items.map(function(it,k){return '<div class="wsrow'+(done[k]?' ok':'')+'"><div class="wsh"><button class="wse" data-say="'+esc(it.w)+'" aria-label="'+esc(it.w)+' 듣기">'+it.e+'</button><div class="wst"><b>'+esc(it.w)+'</b><small>'+it.ko+'</small></div><span class="wsck" aria-label="'+(done[k]?'완료':'')+'">'+(done[k]?'✓':'')+'</span><button class="btn xs" data-wc="'+k+'">지우기</button></div><div class="wspad"><canvas data-wk="'+k+'" aria-label="'+esc(it.w)+' 따라 쓰는 칸"></canvas></div></div>';}).join('')+
+  '<p class="msg'+(all?' good':'')+'" id="msg" role="status">'+(all?c.allMsg:'')+'</p>'+(all&&c.next?nextBtn(c.next[0],c.next[1]):'')+(c.foot||'');
+  var ink=cssv('--ink'),line=cssv('--line'),okc=cssv('--ok'),pads=[];
+  stage.querySelectorAll('canvas[data-wk]').forEach(function(cv){var k=+cv.getAttribute('data-wk'),it=c.items[k],g=wordGuide(it.w),ctx=cv.getContext('2d'),kk=1,dpr=Math.min(window.devicePixelRatio||1,2),curS=null;
+    function draw(){var okL=wsS.ok[k]||[];ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.setTransform(kk*dpr,0,0,kk*dpr,0,0);
+      ctx.strokeStyle=line;ctx.lineWidth=.6;ctx.setLineDash([1.6,1.6]);[15,47,97].forEach(function(y){ctx.beginPath();ctx.moveTo(2,y);ctx.lineTo(g.W-2,y);ctx.stroke();});
+      ctx.setLineDash([]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(2,80);ctx.lineTo(g.W-2,80);ctx.stroke();ctx.lineCap='round';ctx.lineJoin='round';
+      g.L.forEach(function(l,li){var col=okL[li]||done[k]?okc:c.color;ctx.save();ctx.translate(l.dx,0);
+        ctx.globalAlpha=okL[li]||done[k]?.3:.2;ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=9;
+        l.G.forEach(function(s){if(s.dot){ctx.beginPath();ctx.arc(s.pts[0][0],s.pts[0][1],4.5,0,7);ctx.fill();}else ctx.stroke(new Path2D(s.d));});
+        if(!(okL[li]||done[k])){ctx.globalAlpha=.85;l.G.forEach(function(s,i){ctx.fillStyle=col;ctx.beginPath();ctx.arc(s.lab[0],s.lab[1],3.4,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='700 4.3px Andika, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(i+1),s.lab[0],s.lab[1]+.2);});}
+        ctx.restore();});
+      ctx.globalAlpha=1;ctx.strokeStyle=ink;ctx.lineWidth=5.5;
+      wsS.st[k].forEach(function(s){ctx.beginPath();s.forEach(function(q,i){i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);});if(s.length===1)ctx.lineTo(s[0][0]+.1,s[0][1]);ctx.stroke();});}
+    function size(){var cw=cv.parentNode.getBoundingClientRect().width||300;kk=Math.min(cw/g.W,1.7);cv.style.width=Math.round(g.W*kk)+'px';cv.style.height=Math.round(100*kk)+'px';cv.width=Math.round(g.W*kk*dpr);cv.height=Math.round(100*kk*dpr);draw();}
+    function pt(e){var r=cv.getBoundingClientRect();return [(e.clientX-r.left)/kk,(e.clientY-r.top)/kk];}
+    cv.onpointerdown=function(e){e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(x){}curS=[pt(e)];wsS.st[k].push(curS);draw();};
+    cv.onpointermove=function(e){if(!curS)return;curS.push(pt(e));draw();};
+    cv.onpointerup=cv.onpointercancel=function(){if(!curS)return;curS=null;var r=judgeWord(g,wsS.st[k]),before=(wsS.ok[k]||[]).filter(Boolean).length;wsS.ok[k]=r.ok;
+      var now=r.ok.filter(Boolean).length;if(now>before)tone([680+now*50]);draw();
+      if(!done[k]&&r.ok.every(Boolean)&&r.prec>=.75){done[k]=1;save();chimeOk();say(it.w,.75);var allD=done.every(Boolean);if(allD&&c.onAll)c.onAll();
+        var tok=vt;setTimeout(function(){if(tok!==vt)return;var y=window.scrollY;render();window.scrollTo(0,y);msg(allD?c.allMsg:'잘 썼어요! '+it.w,'good');},450);}
+      else if(r.ok.every(Boolean)&&r.prec<.75&&!done[k])msg(it.w+': 선 밖으로 나간 곳이 많아요. 지우고 흐린 글자 위로 천천히 써 봐요.','try');};
+    pads.push(size);size();});
+  stage.querySelectorAll('[data-wc]').forEach(function(b){b.onclick=function(){var k=+b.getAttribute('data-wc');wsS.st[k]=[];wsS.ok[k]=[];var y=window.scrollY;render();window.scrollTo(0,y);};});
+  resizeHook=function(){pads.forEach(function(f){f();});};
+}
+
+/* ---------- (이전 방식) 단어 따라 쓰기: 한 글자씩 흐린 획순 위에 쓰고, 맞으면 저절로 다음 글자로 ---------- */
 var twst=null;
 function traceWords(c){var n=c.items.length,done=c.done,k;
   if(!twst||twst.key!==c.key){twst={key:c.key,k:-1,i:0};}
