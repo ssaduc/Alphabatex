@@ -237,6 +237,10 @@ background:color-mix(in srgb,var(--c) 16%,var(--card));color:color-mix(in srgb,v
 .sum .now{font-size:15px}
 .cele{text-align:center}
 .blk.tst{min-width:56px}
+.pvbar{background:color-mix(in srgb,var(--c4) 18%,var(--card));color:var(--ink);border-radius:12px;padding:8px 12px;font-size:14px;margin-bottom:10px;text-align:center}
+.pvrow>div{width:100%}
+.pvb{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.pmbox .pvb .btn{width:100%;margin:0;padding:6px 0;min-height:40px;font-size:15px}
 .qtag{display:inline-block;font-size:14px;padding:2px 10px;border-radius:99px;background:color-mix(in srgb,var(--c0) 18%,var(--card));margin-right:4px;vertical-align:2px}
 .qtag.say{background:color-mix(in srgb,var(--c1) 18%,var(--card))}
 div.ppic{font-size:74px;line-height:1.1}
@@ -557,6 +561,7 @@ function paintTabs(){var tb=$('#tabs');var hide=intro>=0||!!page;tb.style.displa
     b.setAttribute('aria-selected',s[0]===step?'true':'false');var lk=!stepOpen(U(),s[0]);if(lk)b.classList.add('locked');b.setAttribute('aria-disabled',lk?'true':'false');b.innerHTML='<i class="'+(p[s[0]]?'done':'')+'">'+(p[s[0]]?'✓':lk?'🔒':(j+1))+'</i>'+s[1];b.onclick=function(){go(s[0]);};tabsEl.appendChild(b);});}
 function go(g){
   if(g==='reward'){page='reward';render();window.scrollTo(0,0);return;}
+  if(g.indexOf('preview:')===0){var pl=+g.slice(8);page='test';tlv=pl;lv=pl;T=buildTest(pl);T.preview=true;sel=-1;spell=null;render();window.scrollTo(0,0);return;}
   if(g.indexOf('test:')===0){var tl=+g.slice(5);if(!unlocked(tl)){toast(lockMsg(tl));return;}page='test';tlv=tl;lv=tl;if(T&&T.lv!==tl)T=null;if(T&&T.done)T=null;sel=-1;spell=null;render();window.scrollTo(0,0);return;}
   if(g==='review'||g==='rvspell'||g==='rvsay'){if(g!=='review'&&R)R.mode=g==='rvspell'?'spell':'say';page='review';sel=-1;spell=null;render();window.scrollTo(0,0);return;}
   page=null;
@@ -634,10 +639,12 @@ function settingsMenu(){
   '<div class="setrow"><div><b>부모님 비밀번호</b><span class="small">정산하고 설정을 열 때 필요해요</span></div><button class="btn" id="pchg">바꾸기</button></div>'+
   '<div class="setrow"><div><b>레벨 잠금</b><span class="small">'+(prog._open?'지금: 모든 레벨이 열려 있어요':'지금: 앞 레벨을 100% 끝내야 열려요')+'</span></div><button class="btn" id="popen">'+(prog._open?'잠금 켜기':'모두 열기')+'</button></div>'+
   '<div class="setrow"><div><b>단계 순서 잠금</b><span class="small">'+(prog._free?'지금: 꺼짐 (아무 단계나 열림)':'지금: 켜짐 (배우기→쓰기→읽기→말하기 순서)')+'</span></div><button class="btn" id="pfree">'+(prog._free?'켜기':'끄기')+'</button></div>'+
-  '<p class="small">레벨을 모두 열어도 레벨 업 포상금은 아이가 레벨을 직접 다 끝냈을 때만 쌓여요.</p>'+
+  '<div class="setrow pvrow"><div><b>레벨 평가 미리 보기</b><span class="small">단원을 다 끝내지 않아도 평가를 풀어 볼 수 있어요. 점수·보상·기록은 남지 않아요.</span><div class="pvb">'+LEVELS.map(function(x,i){return '<button class="btn" data-pv="'+i+'">Lv.'+(i+1)+'</button>';}).join('')+'</div></div></div>'+
+  '<p class="small">레벨을 모두 열어도 레벨 업 포상금은 아이가 레벨 평가를 직접 통과했을 때만 쌓여요.</p>'+
   '<button class="btn" id="pback">용돈 장부로</button><button class="btn" id="pclose">닫기</button>');
   $('#pchg').onclick=function(){pinCreate(settingsMenu,null,settingsMenu);};
   $('#popen').onclick=function(){prog._open=!prog._open;save();render();settingsMenu();toast(prog._open?'모든 레벨을 열었어요':'레벨 잠금을 켰어요');};
+  pmbox.querySelectorAll('[data-pv]').forEach(function(b){b.onclick=function(){closeParent();go('preview:'+b.getAttribute('data-pv'));};});
   $('#pfree').onclick=function(){prog._free=!prog._free;save();render();settingsMenu();toast(prog._free?'단계 순서 잠금을 껐어요':'단계 순서 잠금을 켰어요');};
   $('#pback').onclick=function(){openLedger();};
 }
@@ -856,7 +863,7 @@ function buildTest(li){var pool=[],miss=prog._miss||{};
   var pick=[];while(pick.length<10&&pool.length){var tot=0,j;pool.forEach(function(r){tot+=r.wt;});var x=Math.random()*tot;for(j=0;j<pool.length-1;j++){x-=pool[j].wt;if(x<=0)break;}pick.push(pool.splice(j,1)[0]);}
   var canSay=!!dict,types=shuffle(range(10).map(function(i){return canSay&&i<5?'say':'spell';}));
   return {lv:li,qs:pick.map(function(r,i){return {type:types[i],r:r,tries:0};}),i:0,ans:[],done:false,canSay:canSay};}
-function testHead(){return '<div class="qtop"><div class="bar"><i style="width:'+(T.i/10*100)+'%"></i></div><span class="qn">'+(T.i+1)+' / 10</span></div>';}
+function testHead(){return (T.preview?'<div class="pvbar">부모님 미리 보기 · 점수와 보상이 남지 않아요</div>':'')+'<div class="qtop"><div class="bar"><i style="width:'+(T.i/10*100)+'%"></i></div><span class="qn">'+(T.i+1)+' / 10</span></div>';}
 function viewTest(){var li=tlv,n=LVU[li].length,tr=TR(li);
   if(T&&T.lv===li&&!T.done){var q=T.qs[T.i];return q.type==='spell'?testSpell(q):testSay(q);}
   if(T&&T.lv===li&&T.done)return viewTestResult();
@@ -901,7 +908,8 @@ function testSay(q){var it=q.r.it;
       function(h,er){q.tries++;q.last=h;chimeNo();if(q.tries>=2){record({ok:false,heard:h,err:er});return;}
         render();msg(h?'"'+h+'"(으)로 들렸어요. 한 번 더 말해 보세요.':'소리가 들리지 않았어요. 한 번 더 말해 보세요.','try');});};
 }
-function finishTest(){var li=T.lv,tr=TR(li),ok=0,miss=prog._miss||(prog._miss={});
+function finishTest(){if(T.preview){var c=0;T.ans.forEach(function(a){if(a.ok)c++;});T.score=c*10;T.done=true;T.miss=T.qs.filter(function(q,i){return !T.ans[i].ok;}).map(function(q){return q.r.id;});tone([660,880]);return;}
+  var li=T.lv,tr=TR(li),ok=0,miss=prog._miss||(prog._miss={});
   T.qs.forEach(function(q,i){var a=T.ans[i];if(a.ok){ok++;if(miss[q.r.id])miss[q.r.id]--;}else miss[q.r.id]=(miss[q.r.id]||0)+1;});
   T.score=ok*10;T.done=true;tr.best=Math.max(tr.best||0,T.score);tr.miss=T.qs.filter(function(q,i){return !T.ans[i].ok;}).map(function(q){return q.r.id;});
   tr.n=(tr.n||0)+1;var newly=T.score>=80&&!tr.pass;if(T.score>=80)tr.pass=1;save();
@@ -933,7 +941,8 @@ function sayReasons(it,a,u){var r=['정답 문장은 <b>'+esc(sentText(it))+'</b
   r.push('듣기를 누르고 문장을 천천히 따라 말해 봐요.');
   return r;}
 function viewTestResult(){var li=T.lv,s=T.score,ok=s>=80,rows=T.qs.map(function(q,i){return {q:q,a:T.ans[i],i:i};}),wrong=rows.filter(function(x){return !x.a.ok;});
-  stage.innerHTML='<div class="result"><div class="score">'+s+'점</div><p>'+(ok?(li<LEVELS.length-1?'통과했어요! Lv.'+(li+2)+'가 열렸어요.':'통과했어요! 모든 레벨을 마쳤어요.'):'80점 이상이면 통과예요. 틀린 단어를 복습하고 다시 도전해요.')+'</p></div>'+
+  var pv=!!T.preview;
+  stage.innerHTML=(pv?'<div class="pvbar">부모님 미리 보기 결과예요. 기록과 보상은 남지 않아요.</div>':'')+'<div class="result"><div class="score">'+s+'점</div><p>'+(pv?(ok?'80점 이상이라 실제 평가였다면 통과예요.':'80점 미만이라 실제 평가였다면 다시 도전해야 해요.'):ok?(li<LEVELS.length-1?'통과했어요! Lv.'+(li+2)+'가 열렸어요.':'통과했어요! 모든 레벨을 마쳤어요.'):'80점 이상이면 통과예요. 틀린 단어를 복습하고 다시 도전해요.')+'</p></div>'+
   '<div class="olist">'+rows.map(function(x){var it=x.q.r.it;return '<div class="orow '+(x.a.ok?'o':'x')+'"><span class="on">'+(x.i+1)+'</span><span class="oe">'+it.e+'</span><b>'+esc(it.w)+'</b><span class="ot">'+(x.q.type==='spell'?'쓰기':'말하기')+'</span><span class="om" aria-label="'+(x.a.ok?'맞음':'틀림')+'">'+(x.a.ok?'○':'✕')+'</span></div>';}).join('')+'</div>'+
   (wrong.length?'<h2 class="sub">틀린 문제 설명<span>'+wrong.length+'개</span></h2>'+wrong.map(function(x){var it=x.q.r.it,u=x.q.r.u,sp=x.q.type==='spell';
     var mine=sp?'내가 쓴 답: <b class="bad">'+esc(x.a.given)+'</b>':(x.a.heard?'들린 말: "'+esc(x.a.heard)+'"':'대답 없음');
@@ -943,13 +952,13 @@ function viewTestResult(){var li=T.lv,s=T.score,ok=s>=80,rows=T.qs.map(function(
     '<button class="btn xgo" data-go="unit:'+x.q.r.ui+':'+(sp?(u.type==='letter'?'learn':'write'):'speak')+'">'+esc(u.title)+' 단원에서 다시 공부하기</button></div>';}).join(''):'<p class="lead">모두 맞혔어요! 완벽해요.</p>')+
   (wrong.length?'<button class="btn go next" id="rv">틀린 단어 '+wrong.length+'개 복습하기</button>':'')+
   '<button class="btn next" id="retry" style="width:100%">새 문제로 다시 평가</button>'+
-  (ok&&li<LEVELS.length-1?nextBtn('Lv.'+(li+2)+' '+LEVELS[li+1][0]+' 시작',LEVELS[li+1][2]?'intro:'+(li+1):'unit:'+LVU[li+1][0]+':learn'):'');
-  var rv=$('#rv');if(rv)rv.onclick=function(){startReview(li);};
-  $('#retry').onclick=function(){T=buildTest(li);render();window.scrollTo(0,0);};
+  (!pv&&ok&&li<LEVELS.length-1?nextBtn('Lv.'+(li+2)+' '+LEVELS[li+1][0]+' 시작',LEVELS[li+1][2]?'intro:'+(li+1):'unit:'+LVU[li+1][0]+':learn'):'');
+  var rv=$('#rv');if(rv)rv.onclick=function(){startReview(li,pv?T.miss:null);};
+  $('#retry').onclick=function(){T=buildTest(li);T.preview=pv;render();window.scrollTo(0,0);};
 }
 
 /* ---------- 틀린 단어 복습 ---------- */
-function startReview(li){var ids=TR(li).miss||[];R={lv:li,refs:ids.map(function(id){var p=id.split(':');return wref(+p[0],+p[1]);}),mode:'say'};
+function startReview(li,list){var ids=list||TR(li).miss||[];R={lv:li,refs:ids.map(function(id){var p=id.split(':');return wref(+p[0],+p[1]);}),mode:'say'};
   R.items=R.refs.map(function(r){return r.it;});R.say=R.items.map(function(){return 0;});R.spell=R.items.map(function(){return 0;});go('review');}
 function viewReview(){
   if(!R||!R.items.length){stage.innerHTML='<p class="lead">복습할 단어가 없어요.</p>'+nextBtn('레벨 평가로','test:'+tlv);return;}
