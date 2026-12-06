@@ -257,6 +257,14 @@ background:color-mix(in srgb,var(--c) 16%,var(--card));color:color-mix(in srgb,v
 .sum .now{font-size:15px}
 .cele{text-align:center}
 .blk.tst{min-width:56px}
+.hread{text-align:center;font-size:15px;margin:4px 0 0;color:var(--mute)}
+.hread b{font-family:var(--letter);font-size:26px;color:var(--ink);vertical-align:-3px}
+.lres{margin-top:10px}
+.lrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
+.lrow span{width:100%;font-size:14px;color:var(--mute)}
+.lrow b{font-family:var(--letter);font-size:22px;padding:4px 12px;border-radius:12px;background:var(--bg);border:2px solid var(--line)}
+.lrow b.top{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+.lrow b small{font-size:11px;color:var(--mute);margin-left:4px;font-family:var(--display)}
 .cmp{margin:10px 0 6px;padding:10px;border-radius:14px;background:var(--bg)}
 .cmpr{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:3px 0}
 .cl{width:52px;flex:0 0 auto;font-size:13px;color:var(--mute)}
@@ -623,6 +631,7 @@ function go(g){
   if(g==='reward'){page='reward';render();window.scrollTo(0,0);return;}
   if(g==='wU'||g==='wL'){writeCase=g.slice(1);g='write';}
   if(g==='wtrace'||g==='wspell'){wmodeW=g==='wtrace'?'W':'S';g='write';}
+  if(g==='hwlab'){page='hwlab';labSt=[];render();window.scrollTo(0,0);return;}
   if(g==='notes'){page='notes';sel=-1;spell=null;render();window.scrollTo(0,0);return;}
   if(g.indexOf('preview:')===0){var pl=+g.slice(8);page='test';tlv=pl;lv=pl;T=buildTest(pl);T.preview=true;sel=-1;spell=null;render();window.scrollTo(0,0);return;}
   if(g.indexOf('test:')===0){var tl=+g.slice(5);if(!unlocked(tl)){toast(lockMsg(tl));return;}page='test';tlv=tl;lv=tl;if(T&&T.lv!==tl)T=null;if(T&&T.done)T=null;sel=-1;spell=null;render();window.scrollTo(0,0);return;}
@@ -639,6 +648,7 @@ function render(){
   paintTop();paintTabs();
   if(page==='reward'){stage.style.setProperty('--c','var(--c2)');viewReward();return;}
   if(page==='notes'){stage.style.setProperty('--c','var(--c1)');viewNotes();return;}
+  if(page==='hwlab'){stage.style.setProperty('--c','var(--c3)');viewHwLab();return;}
   if(page==='test'||page==='review'){stage.style.setProperty('--c','var(--c2)');(page==='test'?viewTest:viewReview)();return;}
   stage.style.setProperty('--c',intro>=0?'var(--c4)':col(U().ci));
   if(intro>=0){(LEVELS[intro][2]==='vowel'?viewVLearn:viewMagic)();return;}
@@ -705,11 +715,13 @@ function settingsMenu(){
   '<div class="setrow"><div><b>레벨 잠금</b><span class="small">'+(prog._open?'지금: 모든 레벨이 열려 있어요':'지금: 앞 레벨을 100% 끝내야 열려요')+'</span></div><button class="btn" id="popen">'+(prog._open?'잠금 켜기':'모두 열기')+'</button></div>'+
   '<div class="setrow"><div><b>단계 순서 잠금</b><span class="small">'+(prog._free?'지금: 꺼짐 (아무 단계나 열림)':'지금: 켜짐 (배우기→읽기→쓰기→말하기 순서)')+'</span></div><button class="btn" id="pfree">'+(prog._free?'켜기':'끄기')+'</button></div>'+
   '<div class="setrow pvrow"><div><b>레벨 평가 미리 보기</b><span class="small">단원을 다 끝내지 않아도 평가를 풀어 볼 수 있어요. 점수·보상·기록은 남지 않아요.</span><div class="pvb">'+LEVELS.map(function(x,i){return '<button class="btn" data-pv="'+i+'">Lv.'+(i+1)+'</button>';}).join('')+'</div></div></div>'+
+  '<div class="setrow"><div><b>손글씨 인식 확인</b><span class="small">글자를 써 보고 앱이 어떻게 읽는지 확인해요</span></div><button class="btn" id="phw">열기</button></div>'+
   '<p class="small">레벨을 모두 열어도 레벨 업 포상금은 아이가 레벨 평가를 직접 통과했을 때만 쌓여요.</p>'+
   '<button class="btn" id="pback">용돈 장부로</button><button class="btn" id="pclose">닫기</button>');
   $('#pchg').onclick=function(){pinCreate(settingsMenu,null,settingsMenu);};
   $('#popen').onclick=function(){prog._open=!prog._open;save();render();settingsMenu();toast(prog._open?'모든 레벨을 열었어요':'레벨 잠금을 켰어요');};
   pmbox.querySelectorAll('[data-pv]').forEach(function(b){b.onclick=function(){closeParent();go('preview:'+b.getAttribute('data-pv'));};});
+  $('#phw').onclick=function(){closeParent();go('hwlab');};
   $('#pfree').onclick=function(){prog._free=!prog._free;save();render();settingsMenu();toast(prog._free?'단계 순서 잠금을 껐어요':'단계 순서 잠금을 켰어요');};
   $('#pback').onclick=function(){openLedger();};
 }
@@ -1031,14 +1043,37 @@ function hwFeat(strokes){var all=[];strokes.forEach(function(s){all=all.concat(s
     if(Math.max(b-a,d-c)<Math.max(11,h*.16)){var rest=1e9;strokes.forEach(function(t,j){if(j!==i)t.forEach(function(p){rest=Math.min(rest,p[1]);});});if(d<rest)dot=1;}});
   return {pts:all,dot:dot};}
 var HWU=null;
-function hwMake(src,low){var o={};Object.keys(src).forEach(function(k){var g=glyph(k),f=hwFeat(g.map(function(s){return s.pts;}));f.dot=(low&&(k==='i'||k==='j'))?1:0;f.n=hwSub(hwNorm(f.pts),70);o[k.toLowerCase()]=f;});return o;}
+/* 같은 글자를 사람마다 다르게 쓰는 모양(변형)도 함께 비교해요 */
+var HWV={a:[['M36 53C40 46 60 45 64 53L64 80','M64 62C56 57 37 59 35 69C33 80 55 83 64 72'],['M50 47C38 47 32 55 32 63.5C32 72 38 80 50 80C62 80 68 72 68 63.5C68 55 62 47 50 47','M68 47L68 80']],
+ t:[['M48 20L48 80','M34 47L62 47'],['M48 20L48 72C48 80 56 82 64 76','M34 45L62 45']],
+ k:[['M32 15L32 80','M64 47C52 50 38 60 36 63C44 66 58 75 66 80']],
+ y:[['M32 47L32 66C32 78 64 78 66 66','M66 47L66 90C66 100 42 100 36 92'],['M30 47L50 80','M70 47L50 80L48 97']],
+ u:[['M32 47L32 66C32 81 66 81 66 66L66 47']],
+ f:[['M60 20C56 13 48 14 47 24L47 80','M34 47L60 47'],['M48 18L48 80','M34 45L62 45','M48 18C52 14 58 14 62 18']],
+ g:[[ 'M50 47C38 47 32 55 32 63.5C32 72 38 80 50 80C62 80 68 72 68 63.5C68 55 62 47 50 47','M68 47L68 88C68 100 42 100 36 92']],
+ q:[['M50 47C38 47 32 55 32 63.5C32 72 38 80 50 80C62 80 68 72 68 63.5C68 55 62 47 50 47','M68 47L68 97']],
+ d:[['M50 47C38 47 32 55 32 63.5C32 72 38 80 50 80C62 80 68 72 68 63.5C68 55 62 47 50 47','M68 15L68 80']],
+ b:[['M32 15L32 80','M50 47C38 47 32 55 32 63.5C32 72 38 80 50 80C62 80 68 72 68 63.5C68 55 62 47 50 47']],
+ p:[['M32 47L32 97','M50 47C38 47 32 55 32 63.5C32 72 38 80 50 80C62 80 68 72 68 63.5C68 55 62 47 50 47']],
+ e:[['M34 62L66 60C66 50 58 46 50 46C40 46 33 54 33 63C33 74 41 80 50 80C57 80 63 78 67 72']],
+ r:[['M36 47L36 80','M36 56C40 49 50 46 62 48']],
+ l:[['M50 15L50 76C50 81 55 82 60 79']],
+ j:[['M56 47L56 92','M56 32L56 33']],
+ i:[['M50 47L50 80']]};
+var hwPathCache={};
+function hwSample(d){if(hwPathCache[d])return hwPathCache[d];hp.setAttribute('d',d);var len=0;try{len=hp.getTotalLength();}catch(e){}var n=Math.max(1,Math.ceil(len/1.5)),o=[];for(var i=0;i<=n;i++){var q=hp.getPointAtLength(len*i/n);o.push([q.x,q.y]);}return hwPathCache[d]=o;}
+function hwTpl(strokes,dot){var f=hwFeat(strokes);f.dot=dot;f.n=hwSub(hwNorm(f.pts),70);return f;}
+function hwMake(src,low){var o={};Object.keys(src).forEach(function(k){var c=k.toLowerCase(),dot=(low&&(c==='i'||c==='j'))?1:0,list=[hwTpl(glyph(k).map(function(s){return s.pts;}),dot)];
+  if(low)(HWV[c]||[]).forEach(function(v){var st=v.map(hwSample);var hasDot=st.some(function(s){return s.length<4;});list.push(hwTpl(st,hasDot?1:0));});o[c]=list;});return o;}
 function hwInit(){if(HW)return;HW=hwMake(SL,true);HWU=hwMake(SU,false);}
 function hwRankIn(set,strokes){var f=hwFeat(strokes.map(dens)),u=hwSub(hwNorm(f.pts),70);
-  return Object.keys(set).map(function(c){var t=set[c];return [c,(hwMd(u,t.n)+hwMd(t.n,u))/2+(f.dot!==t.dot?.04:0)];}).sort(function(a,b){return a[1]-b[1];});}
+  return Object.keys(set).map(function(c){var best=1e9;set[c].forEach(function(t){var sc=(hwMd(u,t.n)+hwMd(t.n,u))/2+(f.dot!==t.dot?.04:0);if(sc<best)best=sc;});return [c,best];}).sort(function(a,b){return a[1]-b[1];});}
 function hwRank(strokes){hwInit();return hwRankIn(HW,strokes);}
 function hwRankU(strokes){hwInit();return hwRankIn(HWU,strokes);}
-function hwAccept1(r,c){var j=-1;for(var i=0;i<r.length;i++)if(r[i][0]===c){j=i;break;}return j===0||(j===1&&r[1][1]-r[0][1]<0.02);}
+/* 정답 글자가 1등이거나, 1등과 점수 차이가 아주 작으면(3등 안) 맞음 */
+function hwAccept1(r,c){for(var i=0;i<r.length&&i<3;i++)if(r[i][0]===c)return i===0||r[i][1]-r[0][1]<0.025;return false;}
 function hwAccept(r,c,ru){return hwAccept1(r,c)||(ru?hwAccept1(ru,c):false);}
+function hwRead(st){if(!st||!st.length)return '';var r=hwRank(st),ru=hwRankU(st);return ru[0][1]+0.004<r[0][1]?ru[0][0].toUpperCase():r[0][0];}
 function hwPack(st){return st.map(function(s){var o=[];for(var i=0;i<s.length;i+=Math.max(1,Math.floor(s.length/40)))o.push([Math.round(s[i][0]),Math.round(s[i][1])]);if(s.length>1){var e=s[s.length-1];o.push([Math.round(e[0]),Math.round(e[1])]);}return o;});}
 
 /* ---------- 레벨 평가 (매번 새로 출제) ---------- */
@@ -1097,7 +1132,7 @@ function testHand(q){var it=q.r.it,w=it.w.toLowerCase(),L2=w.split('');
   '<div class="pp"><button class="ppic" id="hear2" aria-label="다시 듣기">'+it.e+'</button><div class="pword"><small>'+it.ko+' · 한 글자씩 써요 (소문자로 쓰면 좋아요)</small></div>'+
   '<div class="hslots">'+L2.map(function(c,i){return '<button class="hslot'+(i===cur2?' now':'')+'" data-h="'+i+'" aria-label="'+(i+1)+'번째 글자"><canvas width="88" height="88"></canvas><span>'+(i+1)+'</span></button>';}).join('')+'</div>'+
   '<div class="pad hpad"><canvas id="hcv" aria-label="'+(cur2+1)+'번째 글자 쓰는 칸"></canvas></div>'+
-  '<p class="hint">'+(cur2+1)+'번째 글자를 써요 ('+(cur2+1)+' / '+L2.length+')</p>'+
+  '<p class="hint">'+(cur2+1)+'번째 글자를 써요 ('+(cur2+1)+' / '+L2.length+')</p><p class="hread" id="hread" aria-live="polite">'+(q.st[cur2].length?'이렇게 읽었어요: <b>'+esc(hwRead(q.st[cur2]))+'</b> · 내가 쓰려던 글자와 다르면 지우고 다시 써요':'글자를 쓰면 어떻게 읽었는지 알려 줘요')+'</p>'+
   '<div class="row"><button class="btn" id="hear">다시 듣기</button><button class="btn" id="hclr">지우기</button><button class="btn" id="hprev"'+(cur2?'':' disabled')+'>◀ 앞 글자</button></div>'+
   (last?'<button class="btn go next" id="hsub"'+(allHas?'':' disabled')+'>제출</button>':'<button class="btn go next" id="hnext"'+(has?'':' disabled')+'>다음 글자 ▶</button>')+'</div>';
   var h=function(){say(it.w,.7);};$('#hear').onclick=h;$('#hear2').onclick=h;
@@ -1114,7 +1149,8 @@ function testHand(q){var it=q.r.it,w=it.w.toLowerCase(),L2=w.split('');
   cv.onpointerdown=function(e){e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(x){}curS=[pt(e)];q.st[cur2].push(curS);drawInto(cv,q.st[cur2],true);};
   cv.onpointermove=function(e){if(!curS)return;curS.push(pt(e));drawInto(cv,q.st[cur2],true);};
   cv.onpointerup=cv.onpointercancel=function(){if(!curS)return;curS=null;var b=$('#hnext')||$('#hsub');if(b){b.disabled=!(last?q.st.every(function(s){return s.length;}):true);}
-    var sb=stage.querySelector('.hslot[data-h="'+cur2+'"] canvas');if(sb)drawInto(sb,q.st[cur2],false);};
+    var sb=stage.querySelector('.hslot[data-h="'+cur2+'"] canvas');if(sb)drawInto(sb,q.st[cur2],false);
+    var hr=$('#hread');if(hr)hr.innerHTML='이렇게 읽었어요: <b>'+esc(hwRead(q.st[cur2]))+'</b> · 내가 쓰려던 글자와 다르면 지우고 다시 써요';};
   $('#hclr').onclick=function(){q.st[cur2]=[];render();};
   $('#hprev').onclick=function(){q.at=Math.max(0,cur2-1);render();};
   var nx=$('#hnext');if(nx)nx.onclick=function(){if(!q.st[cur2].length)return;q.at=cur2+1;render();};
@@ -1205,6 +1241,25 @@ function viewTestResult(){THUMBS=[];var li=T.lv,s=T.score,ok=s>=80,pv=!!T.previe
   (!pv&&ok&&li<LEVELS.length-1?nextBtn('Lv.'+(li+2)+' '+LEVELS[li+1][0]+' 시작',LEVELS[li+1][2]?'intro:'+(li+1):'unit:'+LVU[li+1][0]+':learn'):'');
   var rv=$('#rv');if(rv)rv.onclick=function(){startReview(li,T.miss);};
   $('#retry').onclick=function(){T=buildTest(li);T.preview=pv;render();window.scrollTo(0,0);};wireHw();paintThumbs();
+}
+
+/* ---------- 부모님용: 손글씨 인식 확인 ---------- */
+var labSt=[];
+function viewHwLab(){
+  stage.innerHTML='<div class="uhead"><div class="ul">부모님 도구</div><h2 class="ut">손글씨 인식 확인</h2><p class="utip">칸에 알파벳 한 글자를 써 보세요. 앱이 어떤 글자로 읽었는지 1~3위를 보여 줘요. 평가에서는 정답 글자가 1위이거나, 3위 안에서 1위와 점수 차이가 아주 작으면 맞음으로 쳐요.</p></div>'+
+  '<div class="pad hpad"><canvas id="lcv" aria-label="글자 쓰는 칸"></canvas></div><div class="row"><button class="btn" id="lclr">지우기</button></div><div id="lres" class="lres"></div>'+nextBtn('돌아가기','unit:'+cur);
+  var cv=$('#lcv'),ink=cssv('--ink'),line=cssv('--line'),curS=null;
+  function draw(){var c=cv.getContext('2d'),S=cv.width;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,S,S);c.setTransform(S/100,0,0,S/100,0,0);c.strokeStyle=line;c.lineWidth=.6;c.setLineDash([1.6,1.6]);[15,47,97].forEach(function(y){c.beginPath();c.moveTo(4,y);c.lineTo(96,y);c.stroke();});c.setLineDash([]);c.lineWidth=1;c.beginPath();c.moveTo(4,80);c.lineTo(96,80);c.stroke();
+    c.lineCap='round';c.lineJoin='round';c.strokeStyle=ink;c.lineWidth=6;labSt.forEach(function(s){c.beginPath();s.forEach(function(p,i){i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]);});if(s.length===1)c.lineTo(s[0][0]+.1,s[0][1]);c.stroke();});}
+  function show(){var el=$('#lres');if(!labSt.length){el.innerHTML='<p class="small">글자를 쓰면 결과가 나와요.</p>';return;}var r=hwRank(labSt),ru=hwRankU(labSt);
+    el.innerHTML='<div class="lrow"><span>소문자로 읽으면</span>'+r.slice(0,3).map(function(x,i){return '<b class="'+(i?'':'top')+'">'+(i+1)+'위 '+x[0]+'<small>'+x[1].toFixed(3)+'</small></b>';}).join('')+'</div><div class="lrow"><span>대문자로 읽으면</span>'+ru.slice(0,3).map(function(x,i){return '<b class="'+(i?'':'top')+'">'+(i+1)+'위 '+x[0].toUpperCase()+'<small>'+x[1].toFixed(3)+'</small></b>';}).join('')+'</div><p class="small">점수는 작을수록 비슷하다는 뜻이에요.</p>';}
+  function size(){var r=cv.getBoundingClientRect(),k=Math.min(window.devicePixelRatio||1,2);cv.width=cv.height=Math.max(100,Math.round(r.width*k));draw();}
+  function pt(e){var r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100];}
+  cv.onpointerdown=function(e){e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(x){}curS=[pt(e)];labSt.push(curS);draw();};
+  cv.onpointermove=function(e){if(!curS)return;curS.push(pt(e));draw();};
+  cv.onpointerup=cv.onpointercancel=function(){if(!curS)return;curS=null;show();};
+  $('#lclr').onclick=function(){labSt=[];draw();show();};
+  size();show();resizeHook=function(){if(cv.isConnected)size();};
 }
 
 /* ---------- 오답 노트 ---------- */
