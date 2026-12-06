@@ -236,6 +236,27 @@ background:color-mix(in srgb,var(--c) 16%,var(--card));color:color-mix(in srgb,v
 .sum b{white-space:nowrap}
 .sum .now{font-size:15px}
 .cele{text-align:center}
+.blk.tst{min-width:56px}
+.qtag{display:inline-block;font-size:14px;padding:2px 10px;border-radius:99px;background:color-mix(in srgb,var(--c0) 18%,var(--card));margin-right:4px;vertical-align:2px}
+.qtag.say{background:color-mix(in srgb,var(--c1) 18%,var(--card))}
+div.ppic{font-size:74px;line-height:1.1}
+.olist{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 10px}
+.orow{display:grid;grid-template-columns:auto auto 1fr auto auto;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;background:var(--bg);font-size:14px;min-width:0}
+.orow b{font-family:var(--letter);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.orow .on{color:var(--mute);font-size:12px}.orow .oe{font-size:20px}.orow .ot{font-size:11px;color:var(--mute)}
+.orow .om{font-weight:700;font-size:16px}
+.orow.o .om{color:var(--ok)}.orow.x{background:color-mix(in srgb,var(--bad) 12%,var(--card))}.orow.x .om{color:var(--bad)}
+.xcard{border:2px solid color-mix(in srgb,var(--bad) 35%,var(--card));border-radius:18px;padding:12px;margin-top:10px;background:var(--card)}
+.xh{display:flex;align-items:center;gap:10px}
+.xe{font-size:44px;line-height:1}
+.xt{flex:1;min-width:0}.xt b{display:block;font-family:var(--letter);font-size:28px;line-height:1.35}.xt small{color:var(--mute);font-size:13px}
+.btn.xs{min-height:40px;padding:6px 12px;font-size:15px}
+.xmine{margin:8px 0 4px;font-size:15px}
+.xmine .bad{color:var(--bad);font-family:var(--letter);letter-spacing:1px}
+.xwhy{margin:0;padding-left:20px;font-size:15px;line-height:1.55}
+.xwhy li{margin:2px 0}
+.xgo{width:100%;margin-top:8px;font-size:16px}
+
 .wallet small{font-size:13px;color:var(--mute)}
 .settle{margin-top:12px;padding:12px;border-radius:16px;border:2px solid color-mix(in srgb,var(--c2) 60%,var(--card));background:color-mix(in srgb,var(--c2) 10%,var(--card))}
 .pmbox h3{margin:14px 0 4px;font-weight:400;font-size:19px}
@@ -390,23 +411,26 @@ function unitDone(u){var p=prog[u.key]||{};return !!(p.learn&&p.write&&p.read&&p
 function lvDone(li){return LVU[li].filter(function(i){return unitDone(UNITS[i]);}).length;}
 function needFor(li){return LVU[li-1].length;}
 var RATE=[100,200,300,400,500],BONUS=[0,3000,5000,7000,9000];
-function lvUp(li){return lvDone(li-1)>=needFor(li);}
+function lvUp(li){return testPassed(li-1);}
 function unlocked(li){return li===0||!!prog._open||lvUp(li);}
 function unitMoney(){var t=0;UNITS.forEach(function(u){if(unitDone(u))t+=RATE[u.lv];});return t;}
 function bonusMoney(){var t=0;for(var li=1;li<LEVELS.length;li++)if(lvUp(li))t+=BONUS[li];return t;}
 function unitMax(){var t=0;UNITS.forEach(function(u){t+=RATE[u.lv];});return t;}
 function bonusMax(){return BONUS.reduce(function(a,b){return a+b;},0);}
-function lockMsg(li){return 'Lv.'+li+' 단원 '+needFor(li)+'개를 모두 끝내면 다음 레벨이 열리고 포상금 '+won(BONUS[li])+'원을 받아요. (지금 '+lvDone(li-1)+'개)';}
+function lockMsg(li){return 'Lv.'+li+' 단원을 모두 끝내고 레벨 평가에서 80점 이상 받으면 다음 레벨이 열리고 포상금 '+won(BONUS[li])+'원을 받아요. (지금 단원 '+lvDone(li-1)+' / '+LVU[li-1].length+')';}
 function earned(){return unitMoney()+bonusMoney();}
 function won(n){return n.toLocaleString('ko-KR');}
 var STEPNAME={learn:'배우기',write:'쓰기',read:'읽기',speak:'말하기'};
-function complete(u,k){var p=P(u.key);if(p[k])return;var was=unitDone(u),nl=u.lv+1,wasUp=nl<LEVELS.length&&lvUp(nl);p[k]=1;save();
-  if(!was&&unitDone(u)){var up=nl<LEVELS.length&&!wasUp&&lvUp(nl);
+function complete(u,k){var p=P(u.key);if(p[k])return;var was=unitDone(u);p[k]=1;save();
+  if(!was&&unitDone(u)){var up=testOpen(u.lv)&&!testPassed(u.lv);
     toast('+'+won(RATE[u.lv])+'원! '+u.title+' 완성');tone([880,1175,1568,2093]);
     var w=$('#wallet');if(w){w.classList.remove('bump');void w.offsetWidth;w.classList.add('bump');}
-    if(up)setTimeout(function(){celebrate(nl);},900);}
+    if(up)setTimeout(function(){testReady(u.lv);},900);}
   else{toast(STEPNAME[k]+' 완료!');tone([660,880,1100]);}
   paintTop();}
+function testReady(li){pm.hidden=false;tone([523,659,784,1047]);
+  pmbox.innerHTML='<div class="cele"><div class="cbig" aria-hidden="true">📝</div><h2>레벨 평가가 열렸어요!</h2><p class="lead">Lv.'+(li+1)+' 단원을 모두 끝냈어요. 쓰기·말하기 10문제에서 80점 이상 받으면 '+(li<LEVELS.length-1?'Lv.'+(li+2)+'가 열리고 포상금 '+won(BONUS[li+1])+'원을 받아요.':'모든 레벨을 마쳐요.')+'</p><button class="btn go" id="pgo">평가 보러 가기</button><button class="btn" id="pclose">나중에</button></div>';
+  $('#pclose').onclick=closeParent;$('#pgo').onclick=function(){closeParent();go('test:'+li);};}
 function celebrate(nl){pm.hidden=false;tone([523,659,784,1047,1319,1568]);
   pmbox.innerHTML='<div class="cele"><div class="cbig" aria-hidden="true">🎉</div><h2>레벨 업!</h2><p class="lead">Lv.'+(nl+1)+' '+LEVELS[nl][0]+' 레벨이 열렸어요.</p>'+
   '<div class="ledger"><div class="due"><span>레벨 업 포상금</span><b>+'+won(BONUS[nl])+'원</b></div></div><button class="btn go" id="pclose">계속하기</button><button class="btn" id="prw">보상 안내 보기</button></div>';
@@ -503,6 +527,7 @@ function msg(t,c){var m=$('#msg');if(m){m.textContent=t;m.className='msg '+(c||'
 function nextBtn(label,go){return '<button class="btn go next" data-go="'+go+'">'+label+' ▶</button>';}
 function nextUnitGo(){var u=U(),n=cur+1;
   if(n<UNITS.length&&UNITS[n].lv===u.lv)return ['다음 단원 '+UNITS[n].title,'unit:'+n+':learn'];
+  if(testOpen(u.lv)&&!testPassed(u.lv))return ['레벨 평가 보러 가기','test:'+u.lv];
   if(n<UNITS.length){var nl=UNITS[n].lv;if(unlocked(nl))return LEVELS[nl][2]?['Lv.'+(nl+1)+' '+LEVELS[nl][0]+' 시작','intro:'+nl]:['Lv.'+(nl+1)+' '+LEVELS[nl][0]+' 시작','unit:'+n+':learn'];}
   var left=LVU[u.lv].filter(function(i){return !unitDone(UNITS[i]);});
   return left.length?['남은 단원 '+UNITS[left[0]].title,'unit:'+left[0]+':learn']:['처음 단원 다시 보기','unit:'+LVU[u.lv][0]+':learn'];}
@@ -510,7 +535,7 @@ function firstOpen(li){var l=LVU[li].filter(function(i){return !unitDone(UNITS[i
 function paintTop(){
   $('#wallet').innerHTML='💰 '+won(earned()-paid())+'원<small> · 정산</small>';
   var lvEl=$('#levels');lvEl.innerHTML='';
-  LEVELS.forEach(function(x,li){var b=document.createElement('button'),op=unlocked(li);b.className='lvb'+(op?'':' locked');b.setAttribute('aria-current',!page&&li===lv?'true':'false');
+  LEVELS.forEach(function(x,li){var b=document.createElement('button'),op=unlocked(li);b.className='lvb'+(op?'':' locked');b.setAttribute('aria-current',page!=='reward'&&li===lv?'true':'false');
     b.innerHTML='Lv.'+(li+1)+' '+x[0]+'<b>'+(op?lvDone(li)+' / '+LVU[li].length+' 단원':'잠김')+'</b>';
     b.onclick=function(){if(!unlocked(li)){toast(lockMsg(li));return;}lv=li;if(x[2]&&lvDone(li)===0)go('intro:'+li);else go('unit:'+firstOpen(li));};lvEl.appendChild(b);});
   var rb=document.createElement('button');rb.className='lvb rw';rb.setAttribute('aria-current',page==='reward'?'true':'false');rb.innerHTML='🎁 보상 안내<b>모두 끝내면 '+won(unitMax()+bonusMax())+'원</b>';rb.onclick=function(){go('reward');};lvEl.appendChild(rb);
@@ -518,17 +543,22 @@ function paintTop(){
   if(LEVELS[lv][2]){var ib=document.createElement('button');ib.className='blk vow';ib.style.setProperty('--c','var(--c4)');ib.textContent=lv===1?'모음 알기':'매직 e';ib.setAttribute('aria-current',intro===lv?'true':'false');ib.onclick=function(){go('intro:'+lv);};strip.appendChild(ib);}
   LVU[lv].forEach(function(i){var u=UNITS[i],p=prog[u.key]||{},b=document.createElement('button');
     b.className='blk'+(u.ko?' ko':'')+(unitDone(u)?' done':'')+(op?'':' lock');b.style.setProperty('--c',col(u.ci));
-    b.setAttribute('aria-label',u.title);b.setAttribute('aria-current',intro<0&&i===cur?'true':'false');
+    b.setAttribute('aria-label',u.title);b.setAttribute('aria-current',!page&&intro<0&&i===cur?'true':'false');
     b.innerHTML=u.label+(u.small?'<small>'+u.small+'</small>':'')+'<span class="dots">'+STEPS.map(function(s){return '<s class="'+(p[s[0]]?'on':'')+'"></s>';}).join('')+'</span>';
     b.onclick=function(){go('unit:'+i);};strip.appendChild(b);});
+  var tb=document.createElement('button'),tp=testPassed(lv),to=testOpen(lv);tb.className='blk ko tst'+(tp?' done':'')+(to?'':' lock');tb.style.setProperty('--c','var(--c2)');
+  tb.textContent='평가';tb.setAttribute('aria-label','Lv.'+(lv+1)+' 레벨 평가'+(tp?' 통과':to?'':' 잠김'));tb.setAttribute('aria-current',(page==='test'||page==='review')&&tlv===lv?'true':'false');
+  tb.onclick=function(){go('test:'+lv);};strip.appendChild(tb);
   var c=strip.querySelector('[aria-current="true"]');if(c&&c.scrollIntoView)c.scrollIntoView({inline:'center',block:'nearest'});
-  var lc=lvEl.querySelector('[aria-current="true"]');if(page)lc=lvEl.lastChild;if(lc&&lc.scrollIntoView)lc.scrollIntoView({inline:'nearest',block:'nearest'});
+  var lc=lvEl.querySelector('[aria-current="true"]');if(page==='reward')lc=lvEl.lastChild;if(lc&&lc.scrollIntoView)lc.scrollIntoView({inline:'nearest',block:'nearest'});
 }
 function paintTabs(){var tb=$('#tabs');var hide=intro>=0||!!page;tb.style.display=hide?'none':'';if(hide)return;var p=prog[U().key]||{};
   tabsEl.innerHTML='';STEPS.forEach(function(s,j){var b=document.createElement('button');b.className='tab';b.setAttribute('role','tab');b.style.setProperty('--c',col(U().ci));
     b.setAttribute('aria-selected',s[0]===step?'true':'false');var lk=!stepOpen(U(),s[0]);if(lk)b.classList.add('locked');b.setAttribute('aria-disabled',lk?'true':'false');b.innerHTML='<i class="'+(p[s[0]]?'done':'')+'">'+(p[s[0]]?'✓':lk?'🔒':(j+1))+'</i>'+s[1];b.onclick=function(){go(s[0]);};tabsEl.appendChild(b);});}
 function go(g){
   if(g==='reward'){page='reward';render();window.scrollTo(0,0);return;}
+  if(g.indexOf('test:')===0){var tl=+g.slice(5);if(!unlocked(tl)){toast(lockMsg(tl));return;}page='test';tlv=tl;lv=tl;if(T&&T.lv!==tl)T=null;if(T&&T.done)T=null;sel=-1;spell=null;render();window.scrollTo(0,0);return;}
+  if(g==='review'||g==='rvspell'||g==='rvsay'){if(g!=='review'&&R)R.mode=g==='rvspell'?'spell':'say';page='review';sel=-1;spell=null;render();window.scrollTo(0,0);return;}
   page=null;
   if(g.indexOf('unit:')===0){var parts=g.split(':'),n=+parts[1];if(!unlocked(UNITS[n].lv)){toast(lockMsg(UNITS[n].lv));return;}cur=n;intro=-1;lv=UNITS[n].lv;if(parts[2])step=parts[2];if(!stepOpen(U(),step))step=firstTodo(U());}
   else if(g.indexOf('intro:')===0){intro=+g.slice(6);lv=intro;}
@@ -540,6 +570,7 @@ function render(){
   try{localStorage.setItem(KEY+'-pos',JSON.stringify({cur:cur,intro:intro,step:step}));}catch(e){}
   paintTop();paintTabs();
   if(page==='reward'){stage.style.setProperty('--c','var(--c2)');viewReward();return;}
+  if(page==='test'||page==='review'){stage.style.setProperty('--c','var(--c2)');(page==='test'?viewTest:viewReview)();return;}
   stage.style.setProperty('--c',intro>=0?'var(--c4)':col(U().ci));
   if(intro>=0){(LEVELS[intro][2]==='vowel'?viewVLearn:viewMagic)();return;}
   ({learn:viewLearn,write:U().type==='letter'?viewWrite:viewSpell,read:viewRead,speak:viewSpeak})[step]();
@@ -780,34 +811,157 @@ function viewLearn(){var u=U(),p=P(u.key);
   wirePractice(o);
 }
 
-/* ---------- 2. 쓰기 (단어 단원: 철자 맞추기) ---------- */
-function viewSpell(){var u=U(),p=P(u.key),done=arr(p,'ww',5),n=5,k;
+/* ---------- 2. 쓰기 (단어 단원: 철자 맞추기) — 단원과 복습이 함께 쓰는 철자판 ---------- */
+function esc(v){return String(v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function spellBoard(c){var n=c.items.length,done=c.done,k;
   if(sel<0||sel>=n){sel=0;for(k=0;k<n;k++)if(!done[k]){sel=k;break;}}
-  var it=u.words[sel],w=it.w.toLowerCase(),letters=w.replace(/[^a-z]/g,'').split('');
-  if(!spell||spell.key!==u.key+'#'+sel){var pool=shuffle('abcdefghijklmnopqrstuvwxyz'.split('').filter(function(c){return w.indexOf(c)<0;})),extra=pool.slice(0,letters.length>7?2:3);
-    spell={key:u.key+'#'+sel,tiles:shuffle(letters.concat(extra)).map(function(c){return {c:c,used:false};}),pos:0};}
-  var fin=!!done[sel],li=0,slots='';
-  w.split('').forEach(function(c){if(/[a-z]/.test(c)){var on=fin||li<spell.pos;slots+='<span class="slot'+(on?' on':'')+(!fin&&li===spell.pos?' now':'')+'">'+(on?c:'')+'</span>';li++;}else slots+='<span class="gap">'+(c===' '?'':c)+'</span>';});
+  var it=c.items[sel],w=it.w.toLowerCase(),letters=w.replace(/[^a-z]/g,'').split(''),skey=c.key+'#'+sel;
+  if(!spell||spell.key!==skey){var pool=shuffle('abcdefghijklmnopqrstuvwxyz'.split('').filter(function(x){return w.indexOf(x)<0;})),extra=pool.slice(0,letters.length>7?2:3);
+    spell={key:skey,tiles:shuffle(letters.concat(extra)).map(function(x){return {c:x,used:false};}),pos:0,redo:false};}
+  var was=!!done[sel],fin=was&&!spell.redo,li=0,slots='';
+  w.split('').forEach(function(ch){if(/[a-z]/.test(ch)){var on=fin||li<spell.pos;slots+='<span class="slot'+(on?' on':'')+(!fin&&li===spell.pos?' now':'')+'">'+(on?ch:'')+'</span>';li++;}else slots+='<span class="gap">'+(ch===' '?'':ch)+'</span>';});
   var cnt=done.filter(Boolean).length,all=cnt===n;
-  stage.innerHTML='<h2 class="sub">듣고 철자를 맞춰 써요<span>'+cnt+' / '+n+'</span></h2>'+
+  stage.innerHTML=(c.head||'')+'<h2 class="sub">'+c.title+'<span>'+cnt+' / '+n+'</span></h2>'+
   '<div class="pp'+(fin?' ok':'')+'"><button class="ppic" data-say="'+it.w+'" aria-label="단어 듣기">'+it.e+'</button><div class="pword"><small>'+it.ko+'</small></div>'+
   '<div class="slots" aria-label="'+(fin?it.w:'빈칸 '+letters.length+'개')+'">'+slots+'</div>'+
   '<div class="tiles">'+spell.tiles.map(function(t,j){return '<button class="tile" data-t="'+j+'"'+(t.used||fin?' disabled':'')+'>'+t.c+'</button>';}).join('')+'</div>'+
-  '<div class="row"><button class="btn" id="hear">듣기</button><button class="btn" id="tip"'+(fin?' disabled':'')+'>다음 글자 힌트</button></div>'+
-  '<p class="msg'+(all?' good':'')+'" id="msg" role="status">'+(all?'5개 모두 썼어요!':fin?'이 단어는 이미 썼어요. 다른 단어를 골라요.':'단어를 듣고 순서대로 글자를 눌러요.')+'</p>'+(all?nextBtn('다음: 읽기','read'):'')+'</div>'+
-  '<div class="chips">'+u.words.map(function(x,j){return '<button class="chip'+(j===sel?' sel':'')+(done[j]?' done':'')+'" data-k="'+j+'" aria-label="'+x.ko+'"><span class="ce">'+x.e+'</span>'+(done[j]?'<span class="cw">'+x.w+'</span>':'')+'<span class="ck">'+(done[j]?'✓':'')+'</span></button>';}).join('')+'</div>';
+  '<div class="row"><button class="btn" id="hear">듣기</button>'+(fin?'<button class="btn" id="redo">다시 써 보기</button>':'<button class="btn" id="tip">다음 글자 힌트</button>')+'</div>'+
+  '<p class="msg'+(all?' good':'')+'" id="msg" role="status">'+(all?c.allMsg:fin?'이 단어는 이미 썼어요. 다시 써 보거나 다른 단어를 골라요.':'단어를 듣고 순서대로 글자를 눌러요.')+'</p>'+(all&&c.next?nextBtn(c.next[0],c.next[1]):'')+'</div>'+
+  '<div class="chips">'+c.items.map(function(x,j){return '<button class="chip'+(j===sel?' sel':'')+(done[j]?' done':'')+'" data-k="'+j+'" aria-label="'+x.ko+'"><span class="ce">'+x.e+'</span>'+(done[j]?'<span class="cw">'+x.w+'</span>':'')+'<span class="ck">'+(done[j]?'✓':'')+'</span></button>';}).join('')+'</div>'+(c.foot||'');
   $('#hear').onclick=function(){say(it.w,.7);};
-  $('#tip').onclick=function(){var need=letters[spell.pos];for(var j=0;j<spell.tiles.length;j++){var t=spell.tiles[j];if(!t.used&&t.c===need){var b=stage.querySelector('[data-t="'+j+'"]');if(b)b.classList.add('glow');break;}}};
-  stage.querySelectorAll('.chip').forEach(function(b){b.onclick=function(){sel=+b.getAttribute('data-k');spell=null;render();say(u.words[sel].w,.7);};});
+  var tp=$('#tip');if(tp)tp.onclick=function(){var need=letters[spell.pos];for(var j=0;j<spell.tiles.length;j++){var t=spell.tiles[j];if(!t.used&&t.c===need){var b=stage.querySelector('[data-t="'+j+'"]');if(b)b.classList.add('glow');break;}}};
+  var rd=$('#redo');if(rd)rd.onclick=function(){spell=null;render();spell.redo=true;render();say(it.w,.7);};
+  stage.querySelectorAll('.chip').forEach(function(b){b.onclick=function(){sel=+b.getAttribute('data-k');spell=null;render();say(c.items[sel].w,.7);};});
   stage.querySelectorAll('.tile').forEach(function(b){b.onclick=function(){
     var t=spell.tiles[+b.getAttribute('data-t')];if(t.used||fin)return;
     if(t.c!==letters[spell.pos]){b.classList.remove('no');void b.offsetWidth;b.classList.add('no');chimeNo();msg('그 글자가 아니에요. 다시 들어 볼까요?','try');return;}
     t.used=true;spell.pos++;tone([600+spell.pos*70]);
     if(spell.pos<letters.length){render();return;}
-    done[sel]=1;save();chimeOk();var allD=done.every(Boolean);if(allD)complete(u,'write');
+    if(!done[sel]){done[sel]=1;save();}spell.redo=false;chimeOk();var allD=done.every(Boolean);if(allD&&c.onAll)c.onAll();
     render();msg('잘 썼어요! '+it.w,'good');say(it.w,.75);
-    if(!allD){var tok=vt;setTimeout(function(){if(tok!==vt)return;for(var k=1;k<=n;k++){var j=(sel+k)%n;if(!done[j]){sel=j;break;}}spell=null;render();say(u.words[sel].w,.7);},1600);}
+    if(!allD){var tok=vt;setTimeout(function(){if(tok!==vt)return;for(var k=1;k<=n;k++){var j=(sel+k)%n;if(!done[j]){sel=j;break;}}spell=null;render();say(c.items[sel].w,.7);},1600);}
   };});
+}
+function viewSpell(){var u=U(),p=P(u.key);
+  spellBoard({items:u.words,done:arr(p,'ww',5),key:u.key,title:'듣고 철자를 맞춰 써요',allMsg:'5개 모두 썼어요!',next:['다음: 읽기','read'],onAll:function(){complete(u,'write');}});}
+
+/* ---------- 레벨 평가 (매번 새로 출제) ---------- */
+var T=null,R=null,tlv=0;
+function TR(li){var t=prog._test||(prog._test={});return t[li]||(t[li]={});}
+function testPassed(li){return !!(prog._test&&prog._test[li]&&prog._test[li].pass);}
+function testOpen(li){return lvDone(li)===LVU[li].length;}
+function wref(ui,k){return {u:UNITS[ui],ui:ui,k:k,it:UNITS[ui].words[k],id:ui+':'+k};}
+function buildTest(li){var pool=[],miss=prog._miss||{};
+  LVU[li].forEach(function(ui){UNITS[ui].words.forEach(function(w,k){var r=wref(ui,k);r.wt=1+Math.min(miss[r.id]||0,3)*2;pool.push(r);});});
+  var pick=[];while(pick.length<10&&pool.length){var tot=0,j;pool.forEach(function(r){tot+=r.wt;});var x=Math.random()*tot;for(j=0;j<pool.length-1;j++){x-=pool[j].wt;if(x<=0)break;}pick.push(pool.splice(j,1)[0]);}
+  var canSay=!!dict,types=shuffle(range(10).map(function(i){return canSay&&i<5?'say':'spell';}));
+  return {lv:li,qs:pick.map(function(r,i){return {type:types[i],r:r,tries:0};}),i:0,ans:[],done:false,canSay:canSay};}
+function testHead(){return '<div class="qtop"><div class="bar"><i style="width:'+(T.i/10*100)+'%"></i></div><span class="qn">'+(T.i+1)+' / 10</span></div>';}
+function viewTest(){var li=tlv,n=LVU[li].length,tr=TR(li);
+  if(T&&T.lv===li&&!T.done){var q=T.qs[T.i];return q.type==='spell'?testSpell(q):testSay(q);}
+  if(T&&T.lv===li&&T.done)return viewTestResult();
+  var miss=tr.miss||[];
+  stage.innerHTML='<div class="uhead"><div class="ul">Lv.'+(li+1)+' '+LEVELS[li][0]+'</div><h2 class="ut">레벨 평가</h2>'+
+  '<p class="utip">쓰기 5문제와 말하기 5문제, 모두 10문제예요. <b>80점 이상</b>이면 통과'+(li<4?'하고 Lv.'+(li+2)+'가 열려요. 포상금 '+won(BONUS[li+1])+'원!':'이에요. 모든 레벨을 마쳐요!')+'</p>'+
+  '<p class="utip">문제는 볼 때마다 새로 나와요. 지난번에 틀린 단어는 더 자주 나와요.</p>'+
+  (tr.best!=null?'<p class="utip">최고 점수: <b>'+tr.best+'점</b>'+(tr.pass?' · 통과 ✓':'')+'</p>':'')+'</div>'+
+  (testOpen(li)?(dict?'':'<div class="warn">음성 인식을 쓸 수 없어서 이번 평가는 쓰기 10문제로 나와요.</div>')+
+    (miss.length?'<button class="btn next" id="rv" style="width:100%">지난 평가에서 틀린 단어 복습하기 ('+miss.length+'개)</button>':'')+
+    '<button class="btn go next" id="tstart">평가 시작</button>'
+   :'<p class="lead" style="margin-top:12px">Lv.'+(li+1)+' 단원을 모두 끝내면 평가가 열려요. (지금 '+lvDone(li)+' / '+n+')</p>'+nextBtn('남은 단원 공부하기','unit:'+firstOpen(li)));
+  var st=$('#tstart');if(st)st.onclick=function(){T=buildTest(li);render();};
+  var rv=$('#rv');if(rv)rv.onclick=function(){startReview(li);};
+}
+function record(a){T.ans[T.i]=a;T.i++;if(T.i>=T.qs.length)finishTest();render();window.scrollTo(0,0);}
+function testSpell(q){var it=q.r.it,w=it.w.toLowerCase(),letters=w.replace(/[^a-z]/g,'').split('');
+  if(!q.tiles){var pool=shuffle('abcdefghijklmnopqrstuvwxyz'.split('').filter(function(x){return w.indexOf(x)<0;}));q.tiles=shuffle(letters.concat(pool.slice(0,3))).map(function(x){return {c:x,used:false};});q.fill=[];}
+  var li=0,slots='';w.split('').forEach(function(ch){if(/[a-z]/.test(ch)){var f=q.fill[li];slots+='<span class="slot'+(f!=null?' on':'')+(li===q.fill.length?' now':'')+'">'+(f!=null?q.tiles[f].c:'')+'</span>';li++;}else slots+='<span class="gap">'+(ch===' '?'':ch)+'</span>';});
+  var full=q.fill.length===letters.length;
+  stage.innerHTML=testHead()+'<p class="prompt"><span class="qtag">쓰기</span> 듣고 단어를 써요</p>'+
+  '<div class="pp"><button class="ppic" id="hear2" aria-label="다시 듣기">'+it.e+'</button><div class="pword"><small>'+it.ko+'</small></div>'+
+  '<div class="slots">'+slots+'</div><div class="tiles">'+q.tiles.map(function(t,j){return '<button class="tile" data-t="'+j+'"'+(t.used?' disabled':'')+'>'+t.c+'</button>';}).join('')+'</div>'+
+  '<div class="row"><button class="btn" id="hear">다시 듣기</button><button class="btn" id="back"'+(q.fill.length?'':' disabled')+'>한 글자 지우기</button></div>'+
+  '<button class="btn go next" id="sub"'+(full?'':' disabled')+'>제출</button></div>';
+  var h=function(){say(it.w,.7);};$('#hear').onclick=h;$('#hear2').onclick=h;
+  if(!q.played){q.played=1;var tok=vt;setTimeout(function(){if(tok===vt)h();},300);}
+  stage.querySelectorAll('.tile').forEach(function(b){b.onclick=function(){if(q.fill.length>=letters.length)return;var j=+b.getAttribute('data-t');q.tiles[j].used=true;q.fill.push(j);tone([620]);render();};});
+  $('#back').onclick=function(){var j=q.fill.pop();if(j!=null)q.tiles[j].used=false;render();};
+  $('#sub').onclick=function(){var g=q.fill.map(function(j){return q.tiles[j].c;}).join('');record({ok:g===letters.join(''),given:g});};
+}
+function testSay(q){var it=q.r.it;
+  stage.innerHTML=testHead()+'<p class="prompt"><span class="qtag say">말하기</span> 그림을 보고 영어 문장으로 말해요</p>'+
+  '<div class="pp"><div class="ppic" aria-hidden="true">'+it.e+'</div><div class="pword"><small>'+it.ko+'</small></div>'+
+  '<div class="psent"><span class="lbl">이렇게 말해요</span>'+sentHTML(it,true)+'</div>'+
+  '<div class="prow">'+micHTML()+'</div><div class="heard" id="heard"></div>'+
+  '<p class="msg" id="msg" role="status">'+(q.tries?'한 번 더 말할 수 있어요.':'마이크를 누르고 말해요. 기회는 두 번이에요.')+'</p>'+
+  '<button class="link" id="skip">모르겠어요 (넘어가기)</button></div>';
+  $('#skip').onclick=function(){record({ok:false,heard:q.last||'',skip:true});};
+  var m=$('#mic');if(m&&dict)m.onclick=function(){
+    startListen(function(t){return matchWord(t,it);},function(h){chimeOk();record({ok:true,heard:h});},
+      function(h,er){q.tries++;q.last=h;chimeNo();if(q.tries>=2){record({ok:false,heard:h,err:er});return;}
+        render();msg(h?'"'+h+'"(으)로 들렸어요. 한 번 더 말해 보세요.':'소리가 들리지 않았어요. 한 번 더 말해 보세요.','try');});};
+}
+function finishTest(){var li=T.lv,tr=TR(li),ok=0,miss=prog._miss||(prog._miss={});
+  T.qs.forEach(function(q,i){var a=T.ans[i];if(a.ok){ok++;if(miss[q.r.id])miss[q.r.id]--;}else miss[q.r.id]=(miss[q.r.id]||0)+1;});
+  T.score=ok*10;T.done=true;tr.best=Math.max(tr.best||0,T.score);tr.miss=T.qs.filter(function(q,i){return !T.ans[i].ok;}).map(function(q){return q.r.id;});
+  tr.n=(tr.n||0)+1;var newly=T.score>=80&&!tr.pass;if(T.score>=80)tr.pass=1;save();
+  if(newly){var w=$('#wallet');if(w){w.classList.remove('bump');void w.offsetWidth;w.classList.add('bump');}setTimeout(function(){if(li<LEVELS.length-1)celebrate(li+1);else graduate();},700);}
+  else tone(T.score>=80?[660,880,1100]:[330,262]);
+}
+function graduate(){pm.hidden=false;tone([523,659,784,1047,1319,1568,2093]);
+  pmbox.innerHTML='<div class="cele"><div class="cbig" aria-hidden="true">🏆</div><h2>모든 레벨 완료!</h2><p class="lead">310개 단어를 모두 배우고 마지막 평가까지 통과했어요. 정말 대단해요!</p><button class="btn go" id="pclose">고마워요</button></div>';
+  $('#pclose').onclick=closeParent;}
+function spellReasons(it,g,u){var w=it.w.toLowerCase().replace(/[^a-z]/g,''),r=[],d=[],i;
+  for(i=0;i<w.length;i++)if(g.charAt(i)!==w.charAt(i))d.push(i);
+  r.push('정답은 <b>'+esc(it.w.toLowerCase())+'</b>예요. 한 글자씩 나누면 '+w.split('').join(' - ')+' ('+w.length+'글자)');
+  if(d.length)r.push(d.slice(0,3).map(function(i){return (i+1)+'번째 글자는 <b>'+w.charAt(i)+'</b>인데 \''+esc(g.charAt(i)||'?')+'\' 글자를 썼어요';}).join(', ')+'.');
+  if(d.length===2&&w.charAt(d[0])===g.charAt(d[1])&&w.charAt(d[1])===g.charAt(d[0]))r.push('두 글자의 순서가 바뀌었어요. 소리 나는 순서대로 써요.');
+  var dm=w.match(/([a-z])\1/);if(dm&&d.some(function(i){return i>=dm.index-1&&i<=dm.index+2;}))r.push('<b>'+dm[0]+'</b>처럼 같은 글자가 두 번 나와요.');
+  if(/[aeiou][^aeiou]e$/.test(w)&&d.indexOf(w.length-1)>=0)r.push('끝의 <b>e</b>는 소리가 나지 않지만 꼭 써야 해요. 이 e 덕분에 앞의 모음이 이름 소리를 내요.');
+  ['sh','ch','th','wh','ph','ck','ng','ee','ea'].forEach(function(x){var p=w.indexOf(x);if(p>=0&&d.some(function(i){return i===p||i===p+1;}))r.push('<b>'+x+'</b>는 두 글자가 함께 한 소리를 내요.');});
+  if(d.length===1){var a=w.charAt(d[0]),b=g.charAt(d[0]);
+    if('aeiou'.indexOf(a)>=0&&'aeiou'.indexOf(b)>=0)r.push('모음 <b>'+a+'</b>와 \''+b+'\'는 소리가 달라요. 단어를 다시 듣고 가운데 소리에 집중해요.');
+    if(/^(bd|db|pq|qp|mn|nm|uv|vu)$/.test(a+b))r.push('<b>'+a+'</b>와 \''+b+'\'는 모양이나 소리가 비슷해서 헷갈리기 쉬워요.');}
+  r.push(u.type==='letter'?it.w+'는 <b>'+u.d.l+'</b> /'+u.d.sk+'/ 소리로 시작해요.':u.title+': '+u.tip);
+  return r;}
+function sayReasons(it,a,u){var r=['정답 문장은 <b>'+esc(sentText(it))+'</b>예요. 뜻: '+it.ko];
+  if(a.skip)r.push('"모르겠어요"를 눌러서 넘어갔어요.');
+  else if(a.err==='network')r.push('인터넷 연결이 끊겨서 듣지 못했어요.');
+  else if(!a.heard)r.push('소리가 들리지 않았어요. 마이크 가까이에서 크게 말해요.');
+  else r.push('들린 말은 "'+esc(a.heard)+'"이었어요. <b>'+esc(lw(it))+'</b>(으)로 들리지 않았어요.');
+  r.push(u.type==='letter'?it.w+'는 <b>'+u.d.l+'</b> /'+u.d.sk+'/ 소리로 시작해요. 첫소리를 또렷하게 내요.':u.title+': '+u.tip);
+  r.push('듣기를 누르고 문장을 천천히 따라 말해 봐요.');
+  return r;}
+function viewTestResult(){var li=T.lv,s=T.score,ok=s>=80,rows=T.qs.map(function(q,i){return {q:q,a:T.ans[i],i:i};}),wrong=rows.filter(function(x){return !x.a.ok;});
+  stage.innerHTML='<div class="result"><div class="score">'+s+'점</div><p>'+(ok?(li<LEVELS.length-1?'통과했어요! Lv.'+(li+2)+'가 열렸어요.':'통과했어요! 모든 레벨을 마쳤어요.'):'80점 이상이면 통과예요. 틀린 단어를 복습하고 다시 도전해요.')+'</p></div>'+
+  '<div class="olist">'+rows.map(function(x){var it=x.q.r.it;return '<div class="orow '+(x.a.ok?'o':'x')+'"><span class="on">'+(x.i+1)+'</span><span class="oe">'+it.e+'</span><b>'+esc(it.w)+'</b><span class="ot">'+(x.q.type==='spell'?'쓰기':'말하기')+'</span><span class="om" aria-label="'+(x.a.ok?'맞음':'틀림')+'">'+(x.a.ok?'○':'✕')+'</span></div>';}).join('')+'</div>'+
+  (wrong.length?'<h2 class="sub">틀린 문제 설명<span>'+wrong.length+'개</span></h2>'+wrong.map(function(x){var it=x.q.r.it,u=x.q.r.u,sp=x.q.type==='spell';
+    var mine=sp?'내가 쓴 답: <b class="bad">'+esc(x.a.given)+'</b>':(x.a.heard?'들린 말: "'+esc(x.a.heard)+'"':'대답 없음');
+    var why=sp?spellReasons(it,x.a.given,u):sayReasons(it,x.a,u);
+    return '<div class="xcard"><div class="xh"><span class="xe" aria-hidden="true">'+it.e+'</span><div class="xt"><b>'+it.html+'</b><small>'+it.ko+' · '+(sp?'쓰기':'말하기')+' 문제</small></div><button class="btn xs" data-say="'+esc(sp?it.w:sentText(it))+'">듣기</button></div>'+
+    '<p class="xmine">'+mine+'</p><ul class="xwhy">'+why.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul>'+
+    '<button class="btn xgo" data-go="unit:'+x.q.r.ui+':'+(sp?(u.type==='letter'?'learn':'write'):'speak')+'">'+esc(u.title)+' 단원에서 다시 공부하기</button></div>';}).join(''):'<p class="lead">모두 맞혔어요! 완벽해요.</p>')+
+  (wrong.length?'<button class="btn go next" id="rv">틀린 단어 '+wrong.length+'개 복습하기</button>':'')+
+  '<button class="btn next" id="retry" style="width:100%">새 문제로 다시 평가</button>'+
+  (ok&&li<LEVELS.length-1?nextBtn('Lv.'+(li+2)+' '+LEVELS[li+1][0]+' 시작',LEVELS[li+1][2]?'intro:'+(li+1):'unit:'+LVU[li+1][0]+':learn'):'');
+  var rv=$('#rv');if(rv)rv.onclick=function(){startReview(li);};
+  $('#retry').onclick=function(){T=buildTest(li);render();window.scrollTo(0,0);};
+}
+
+/* ---------- 틀린 단어 복습 ---------- */
+function startReview(li){var ids=TR(li).miss||[];R={lv:li,refs:ids.map(function(id){var p=id.split(':');return wref(+p[0],+p[1]);}),mode:'say'};
+  R.items=R.refs.map(function(r){return r.it;});R.say=R.items.map(function(){return 0;});R.spell=R.items.map(function(){return 0;});go('review');}
+function viewReview(){
+  if(!R||!R.items.length){stage.innerHTML='<p class="lead">복습할 단어가 없어요.</p>'+nextBtn('레벨 평가로','test:'+tlv);return;}
+  var li=R.lv,both=R.say.every(Boolean)&&R.spell.every(Boolean),n=R.items.length;
+  var head='<div class="uhead"><div class="ul">Lv.'+(li+1)+' 레벨 평가 복습</div><h2 class="ut">틀린 단어 '+n+'개</h2><p class="utip">따라 말하기와 철자 쓰기를 모두 해 보고 다시 평가에 도전해요.</p>'+
+    '<div class="seg" role="group" aria-label="복습 방법"><button class="btn" id="m1" aria-pressed="'+(R.mode==='say')+'">따라 말하기 '+R.say.filter(Boolean).length+'/'+n+'</button><button class="btn" id="m2" aria-pressed="'+(R.mode==='spell')+'">철자 쓰기 '+R.spell.filter(Boolean).length+'/'+n+'</button></div></div>';
+  var foot='<button class="btn '+(both?'go ':'')+'next" style="width:100%" data-go="test:'+li+'">레벨 평가 다시 보기</button>';
+  if(R.mode==='say'){var o={items:R.items,done:R.say,show:true,auto:true,title:'듣고 문장으로 따라 말해요',msg0:'듣기를 누른 뒤 마이크를 누르고 문장을 똑같이 말해요.',doneMsg:'모두 말했어요! 철자 쓰기도 해 봐요.',next:R.spell.every(Boolean)?['레벨 평가 다시 보기','test:'+li]:['철자 쓰기로','rvspell'],onAll:function(){}};
+    stage.innerHTML=head+practice(o)+foot;wirePractice(o);}
+  else spellBoard({items:R.items,done:R.spell,key:'rv',title:'듣고 철자를 맞춰 써요',allMsg:'모두 썼어요!',next:R.say.every(Boolean)?['레벨 평가 다시 보기','test:'+li]:['따라 말하기로','rvsay'],onAll:function(){},head:head,foot:foot});
+  $('#m1').onclick=function(){R.mode='say';sel=-1;spell=null;render();};
+  $('#m2').onclick=function(){R.mode='spell';sel=-1;spell=null;render();};
 }
 
 /* ---------- 보상 안내 ---------- */
@@ -822,7 +976,7 @@ function viewReward(){var here=0;for(var li=LEVELS.length-1;li>=0;li--)if(li===0
   stage.innerHTML='<h2 class="sub">용돈 보상 안내</h2><p class="lead">계단을 한 칸 올라갈 때마다 보상이 커져요!</p>'+
   '<div class="stairs" role="img" aria-label="레벨별 단원 보상과 레벨 업 포상금 계단 그림">'+cols+'</div>'+
   '<div class="rules"><p><b>① 단원 보상</b> 단원 하나(배우기·쓰기·읽기·말하기 4단계)를 모두 끝내면 그 레벨의 단원 보상을 받아요.</p>'+
-  '<p><b>② 레벨 업 포상금</b> 한 레벨의 단원을 모두(100%) 끝내면 다음 레벨이 열리고 포상금을 받아요. 레벨이 높을수록 포상금도 커져요.</p></div>'+
+  '<p><b>② 레벨 업 포상금</b> 한 레벨의 단원을 모두 끝내고 <b>레벨 평가(쓰기·말하기 10문제)에서 80점 이상</b> 받으면 다음 레벨이 열리고 포상금을 받아요. 레벨이 높을수록 포상금도 커져요.</p></div>'+
   '<div class="sum"><div><span>단원 보상 합계</span><b>'+won(um)+'원</b></div><div><span>레벨 업 포상금 합계</span><b>'+won(bm)+'원</b></div>'+
   '<div class="grand"><span>모두 끝내면 받을 수 있는 돈</span><b>'+won(um+bm)+'원</b></div><div class="now"><span>지금까지 모은 돈</span><b>'+won(earned())+'원</b></div></div>'+
   '<button class="btn next" id="toledger" style="width:100%">용돈 장부 · 중간 정산</button>'+nextBtn('계속 공부하기','unit:'+cur);
