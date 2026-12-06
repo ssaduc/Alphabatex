@@ -89,6 +89,10 @@ background:color-mix(in srgb,var(--c) 16%,var(--card));color:color-mix(in srgb,v
 .pword{font-family:var(--letter);font-weight:700;font-size:40px;line-height:1.2;overflow-wrap:anywhere}
 .pword small{display:block;font-family:var(--display);font-weight:400;font-size:17px;color:var(--mute)}
 .pword .ask{font-family:var(--display);font-weight:400;font-size:24px}
+.psent{margin-top:8px;font-family:var(--letter);font-size:26px;line-height:1.3;overflow-wrap:anywhere}
+.psent .lbl{display:block;font-family:var(--display);font-size:14px;color:var(--mute)}
+.psent b{color:color-mix(in srgb,var(--c) 70%,var(--ink))}
+.sblank{display:inline-block;width:3.2em;border-bottom:4px solid var(--c);vertical-align:-2px}
 .prow{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:10px}
 .mic{width:88px;height:88px;border-radius:50%;background:var(--ink);color:var(--card);border:0;font-size:19px;position:relative;flex:0 0 auto}
 .mic::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:4px solid var(--c1);opacity:0}
@@ -298,7 +302,7 @@ function startListen(match,ok,no){
   var pr;try{pr=dict.start();}catch(e){pr=Promise.reject(e);}
   setHeard('');msg('듣고 있어요. 말해 보세요.');
   Promise.resolve(pr).catch(function(e){if(rec)rec.live=false;msg(e&&e.code==='not_granted'?'마이크 사용을 허락해야 말하기 연습을 할 수 있어요.':'마이크를 켜지 못했어요. 다시 눌러 주세요.','try');});
-  clearTimeout(stopT);stopT=setTimeout(function(){if(listening){try{dict.stop();}catch(e){}}},6500);
+  clearTimeout(stopT);stopT=setTimeout(function(){if(listening){try{dict.stop();}catch(e){}}},8000);
 }
 function finishRec(){if(!rec||!rec.live)return;rec.live=false;clearTimeout(stopT);var r=rec;if(r.hit||r.match(r.heard))r.ok(r.heard);else r.no(r.heard,r.err);}
 function wireDict(){
@@ -347,13 +351,19 @@ function render(){
 stage.addEventListener('click',function(e){var t=e.target.closest('[data-go]');if(t){go(t.getAttribute('data-go'));return;}var s=e.target.closest('[data-say]');if(s)say(s.getAttribute('data-say'),.75);});
 
 /* ---------- word practice (used by 배우기, 말하기, 모음 말하기) ---------- */
+var SENT={Grapes:"They're _.",Jeans:"They're _.",Juice:"It's _.",Milk:"It's _.",Water:"It's _.",Fire:"It's _.",Ink:"It's _.",Up:"Look _!",Upset:"I'm _.",Quiet:"Be _!",Quack:"The duck says _!",Underwear:"It's _.",Six:"It's _.",Nine:"It's _.",Zero:"It's _.",Yellow:"It's _.",Night:"It's _.",Uncle:"He's my _.",Queen:"She's a _.",King:"He's a _.",Elbow:"It's my _.",Nose:"It's my _.",Hand:"It's my _.",Feet:"They're my _.",Music:"I like _.",Unicorn:"It's a _."};
+function tpl(it){var k=it.w.charAt(0).toUpperCase()+it.w.slice(1);return SENT[k]||("It's "+(/^[aeiou]/i.test(it.w)||/^x-/i.test(it.w)?'an':'a')+' _.');}
+function lw(it){return /^X-/.test(it.w)?it.w:it.w.toLowerCase();}
+function sentText(it){return tpl(it).replace('_',lw(it));}
+function sentHTML(it,blank){var t=tpl(it).replace(/'/g,'&#39;');return t.replace('_',blank?'<span class="sblank"></span>':'<b>'+lw(it)+'</b>');}
 function practice(o){
   var n=o.items.length,k,done=o.done;
   if(sel<0||sel>=n){sel=0;for(k=0;k<n;k++)if(!done[k]){sel=k;break;}}
   var it=o.items[sel],cnt=done.filter(Boolean).length,all=cnt===n,reveal=o.show||hint||done[sel];
   var h='<h2 class="sub">'+o.title+'<span>'+cnt+' / '+n+'</span></h2>'+
-  '<div class="pp'+(done[sel]?' ok':'')+'"><button class="ppic"'+(reveal?' data-say="'+it.w+'"':'')+' aria-label="그림">'+it.e+'</button>'+
+  '<div class="pp'+(done[sel]?' ok':'')+'"><button class="ppic"'+(reveal?' data-say="'+sentText(it).replace(/"/g,'')+'"':'')+' aria-label="그림">'+it.e+'</button>'+
   '<div class="pword">'+(reveal?it.html:'<span class="ask">영어로 뭐라고 할까요?</span>')+'<small>'+it.ko+'</small></div>'+
+  '<div class="psent"><span class="lbl">이렇게 말해요</span>'+sentHTML(it,!reveal)+'</div>'+
   '<div class="prow"><button class="btn" id="plisten">'+(reveal?'듣기':'힌트')+'</button>'+micHTML()+'</div>'+
   '<div class="heard" id="heard"></div><p class="msg'+(all?' good':'')+'" id="msg" role="status">'+(all?o.doneMsg:done[sel]?'이 단어는 이미 맞혔어요. 다른 단어를 골라요.':o.msg0)+'</p>'+noMicNote()+
   (all?nextBtn(o.next[0],o.next[1]):'')+'</div>'+
@@ -361,20 +371,20 @@ function practice(o){
   return h;}
 function wirePractice(o){
   var it=o.items[sel];
-  $('#plisten').onclick=function(){if(!o.show&&!hint&&!o.done[sel]){hint=true;render();}say(it.w,.75);};
-  stage.querySelectorAll('.chip').forEach(function(b){b.onclick=function(){sel=+b.getAttribute('data-k');hint=false;render();if(o.auto)say(o.items[sel].w,.75);};});
+  $('#plisten').onclick=function(){if(!o.show&&!hint&&!o.done[sel]){hint=true;render();}say(sentText(it),.8);};
+  stage.querySelectorAll('.chip').forEach(function(b){b.onclick=function(){sel=+b.getAttribute('data-k');hint=false;render();if(o.auto)say(sentText(o.items[sel]),.8);};});
   var m=$('#mic');if(m&&dict)m.onclick=function(){
     startListen(function(t){return matchWord(t,it);},function(){
       o.done[sel]=1;save();chimeOk();var all=o.done.every(Boolean);if(all)o.onAll();
-      render();msg('정확해요! '+it.w,'good');
-      if(!all){var tok=vt;setTimeout(function(){if(tok!==vt)return;for(var k=1;k<=o.items.length;k++){var j=(sel+k)%o.items.length;if(!o.done[j]){sel=j;break;}}hint=false;render();if(o.auto)say(o.items[sel].w,.75);},1400);}
-    },function(h,er){chimeNo();msg(er==='network'?'음성 인식에 인터넷 연결이 필요해요. 와이파이를 확인해 주세요.':h?'"'+h+'"(으)로 들렸어요. 듣기를 누르고 다시 말해 볼까요?':'소리가 들리지 않았어요. 마이크 가까이에서 크게 말해요.','try');});
+      render();msg('정확해요! '+sentText(it),'good');
+      if(!all){var tok=vt;setTimeout(function(){if(tok!==vt)return;for(var k=1;k<=o.items.length;k++){var j=(sel+k)%o.items.length;if(!o.done[j]){sel=j;break;}}hint=false;render();if(o.auto)say(sentText(o.items[sel]),.8);},1600);}
+    },function(h,er){chimeNo();msg(er==='network'?'음성 인식에 인터넷 연결이 필요해요. 와이파이를 확인해 주세요.':h?'"'+h+'"(으)로 들렸어요. 문장으로 또박또박 다시 말해 볼까요?':'소리가 들리지 않았어요. 마이크 가까이에서 크게 말해요.','try');});
   };
 }
 
 /* ---------- 1. 배우기 ---------- */
 function viewLearn(){var d=L[cur],p=P(d.l),vi='AEIOU'.indexOf(d.l);
-  var o={items:d.words,done:arr(p,'lw',5),show:true,auto:true,title:'듣고 따라 말해요',msg0:'듣기를 누른 뒤 마이크를 누르고 똑같이 말해요.',doneMsg:'5개 모두 정확하게 따라 말했어요!',next:['다음: 쓰기','write'],onAll:function(){earn(p,'learn');}};
+  var o={items:d.words,done:arr(p,'lw',5),show:true,auto:true,title:'듣고 문장으로 따라 말해요',msg0:'듣기를 누른 뒤 마이크를 누르고 문장을 똑같이 말해요.',doneMsg:'5개 모두 정확하게 따라 말했어요!',next:['다음: 쓰기','write'],onAll:function(){earn(p,'learn');}};
   stage.innerHTML='<div class="lhead"><button class="bigletter" data-say="'+d.n+'" aria-label="'+d.l+' 이름 듣기">'+d.l+'<span>'+d.l.toLowerCase()+'</span></button>'+
   '<div class="lside"><button class="btn" data-say="'+d.n+'">이름 <b>'+d.kn+' · '+d.n+'</b></button><button class="btn" data-say="'+d.s+', '+d.s+', '+d.s+'">소리 <b>/'+d.sk+'/</b></button><button class="btn" id="song">글자 노래 <b>5단어</b></button></div></div>'+
   (vi>=0?'<button class="vlink" data-go="vowel">'+d.l+'는 모음이에요. 짧은 소리 /'+V[vi].sk+'/, 긴 소리 /'+V[vi].lk+'/. 모음 배우기 ▶</button>':'<div class="tagline">'+d.l+'는 자음이에요.'+(d.l==='Y'?' 단어 끝에서는 모음처럼 소리 나기도 해요 (my, happy).':'')+'</div>')+
@@ -497,7 +507,7 @@ function viewRead(){var d=L[cur],p=P(d.l);
 
 /* ---------- 4. 말하기 ---------- */
 function viewSpeak(){var d=L[cur],p=P(d.l),nx=afterSpeakGo();
-  var o={items:d.words,done:arr(p,'sw',5),show:false,auto:false,title:'그림 보고 영어로 말해요',msg0:'그림을 보고 영어 단어를 말해요. 모르면 힌트를 눌러요.',doneMsg:'5개 모두 영어로 말했어요! '+d.l+' 완성!',next:nx,onAll:function(){earn(p,'speak');}};
+  var o={items:d.words,done:arr(p,'sw',5),show:false,auto:false,title:'그림 보고 문장으로 말해요',msg0:'빈칸에 들어갈 단어를 넣어 문장으로 말해요. 모르면 힌트를 눌러요.',doneMsg:'5개 모두 영어로 말했어요! '+d.l+' 완성!',next:nx,onAll:function(){earn(p,'speak');}};
   stage.innerHTML=practice(o);wirePractice(o);}
 
 /* ---------- 모음 단원 ---------- */
@@ -528,7 +538,7 @@ function viewVRead(){var v=prog._v||(prog._v={});
   if(!quiz||quiz.key!=='V')startQuiz('V',vowelQuiz,8,function(){earn(v,'read');},v);
   viewQuiz(['다음: 말하기','vspeak']);}
 function viewVSpeak(){var v=prog._v||(prog._v={});
-  var o={items:MW,done:arr(v,'sw',MW.length),show:true,auto:false,title:'소리 내어 읽어요',msg0:'단어를 보고 소리 내어 읽어요. 끝에 e가 있으면 모음이 이름 소리를 내요.',doneMsg:'10개 모두 정확하게 읽었어요! 모음 완성!',next:['A부터 다시 보기','letter:0:learn'],onAll:function(){earn(v,'speak');}};
+  var o={items:MW,done:arr(v,'sw',MW.length),show:true,auto:false,title:'문장으로 읽어요',msg0:'문장을 소리 내어 읽어요. 끝에 e가 있으면 모음이 이름 소리를 내요.',doneMsg:'10개 모두 정확하게 읽었어요! 모음 완성!',next:['A부터 다시 보기','letter:0:learn'],onAll:function(){earn(v,'speak');}};
   stage.innerHTML=practice(o);wirePractice(o);}
 
 /* ---------- boot ---------- */
