@@ -735,11 +735,11 @@ function pinForgot(){
   $('#pback').onclick=function(){openLedger();};
 }
 var SHOP=['티니핑','포켓몬스터','장난감'];
-function shopURL(term,amt){return 'https://www.coupang.com/np/search?q='+encodeURIComponent(term)+'&channel=user&isPriceRange=true&minPrice=100&maxPrice='+amt;}
+function shopURL(term){return 'https://www.coupang.com/np/search?q='+encodeURIComponent(term);}
 function openShop(){var amt=Math.max(0,earned()-paid());
   showPM('<h2>🛍️ 쇼핑하기</h2><p class="lead">지금 모은 돈 <b>'+won(amt)+'원</b>으로 살 수 있는 장난감을 쿠팡에서 찾아봐요.</p>'+
-  (amt>0?'<div class="shop">'+SHOP.map(function(t){return '<a class="btn go shopb" href="'+shopURL(t,amt)+'" target="_blank" rel="noopener">'+t+'<small>'+won(amt)+'원 이하 상품만 보기</small></a>';}).join('')+'</div>'+
-    '<p class="small">버튼을 누르면 쿠팡이 새 창으로 열리고, 가격 필터를 '+won(amt)+'원 이하로 맞춰서 보내요. 배송비는 따로 들 수 있어요. 갖고 싶은 게 생기면 부모님께 보여 드려요.</p>'
+  (amt>0?'<div class="shop">'+SHOP.map(function(t){return '<a class="btn go shopb" href="'+shopURL(t,amt)+'" target="_blank" rel="noopener">'+t+'<small>쿠팡에서 찾아보기</small></a>';}).join('')+'</div>'+
+    '<p class="small">버튼을 누르면 쿠팡이 새 창으로 열려요. 모은 돈 '+won(amt)+'원보다 싼 것을 찾아봐요. 배송비는 따로 들 수 있어요. 갖고 싶은 게 생기면 부모님께 보여 드려요.</p>'
    :'<p class="small">아직 모은 돈이 없어요. 단원을 끝내면 돈이 모여요.</p>')+
   '<button class="btn" id="pclose">닫기</button>');}
 $('#wallet').onclick=function(){openLedger();};
