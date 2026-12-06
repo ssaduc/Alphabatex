@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ABC 소리놀이</title>
+<title>YES! 연서·예서 English</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Jua&display=swap" rel="stylesheet">
@@ -25,16 +25,32 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 
 <style>
 header{max-width:560px;margin:0 auto;padding:16px 16px 4px;display:flex;align-items:center;gap:10px}
-h1{margin:0;font-size:26px;font-weight:400;display:flex;align-items:center;gap:6px;white-space:nowrap}
+@media (max-width:400px){.wallet small{display:none}header .acr i{width:24px;height:29px;font-size:16px}header .acr span{font-size:17px}header .acr span.ko{font-size:18px}header h1{gap:5px}header .wallet{padding:4px 8px}#tabs .tab{font-size:15px;gap:3px;padding:2px;white-space:nowrap}#tabs .tab i{width:18px;height:18px;font-size:11px}#tabs>div{gap:5px}}
+.acr{display:flex;align-items:center;gap:1px}
+.acr i{font-style:normal;font-family:var(--letter);font-weight:700;font-size:19px;width:28px;height:32px;display:grid;place-items:center;border-radius:9px;color:#fff;border-bottom:4px solid rgba(0,0,0,.22);margin-right:2px}
+.acr:nth-child(1) i{background:#4b7bff}.acr:nth-child(2) i{background:#f2545b}.acr:nth-child(3) i{background:#e59a00}
+.acr span{font-family:var(--letter);font-weight:700;font-size:20px;letter-spacing:.2px}
+.acr span.ko{font-family:var(--display);font-weight:400;font-size:21px;margin-right:4px}
+h1{margin:0;font-size:24px;flex-wrap:nowrap;row-gap:4px;min-width:0;font-weight:400;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .logo{display:flex;gap:4px}
 .logo i{font-style:normal;font-family:var(--letter);font-weight:700;font-size:20px;width:30px;height:34px;display:grid;place-items:center;border-radius:9px;color:#fff;border-bottom:4px solid rgba(0,0,0,.22)}
 .logo i:nth-child(1){background:#4b7bff}.logo i:nth-child(2){background:#f2545b}.logo i:nth-child(3){background:#e59a00}
-.speed{margin-left:auto;min-height:40px;border-radius:999px;border:2px solid var(--line);background:var(--card);padding:4px 12px;font-size:16px;white-space:nowrap}
+header{flex-direction:column;align-items:stretch}
+.hright{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.hrow1{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hright .speed{margin-left:auto}
+.hright .wallet{order:-1}
+.hbtn{min-height:40px;border-radius:999px;padding:4px 12px;font-size:16px;white-space:nowrap;border:2px solid var(--line);background:var(--card)}
+.hbtn.shopb2{border-color:color-mix(in srgb,var(--c3) 60%,var(--card));background:color-mix(in srgb,var(--c3) 14%,var(--card))}
+.hbtn.rwb2{border-color:color-mix(in srgb,var(--c2) 60%,var(--card));background:color-mix(in srgb,var(--c2) 12%,var(--card))}
+.hbtn[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+@media (max-width:440px){.hbtn .lg{display:none}}
+.speed{min-height:40px;border-radius:999px;border:2px solid var(--line);background:var(--card);padding:4px 12px;font-size:16px;white-space:nowrap}
 .speed::before{content:"속도 ";color:var(--mute)}
 .wallet{min-height:40px;border-radius:999px;border:2px solid color-mix(in srgb,var(--c2) 60%,var(--card));background:color-mix(in srgb,var(--c2) 16%,var(--card));padding:4px 12px;font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .wallet.bump{animation:bump .7s}
 @keyframes bump{30%{transform:scale(1.2)}}
-@media (max-width:440px){h1{font-size:21px}.logo i{width:24px;height:30px;font-size:16px}.speed::before{content:none}.speed,.wallet{font-size:15px;padding:4px 10px}header{gap:6px}}
+@media (max-width:440px){h1{font-size:21px}.logo i{width:24px;height:30px;font-size:16px}.speed::before{content:none}.speed,.wallet,.hbtn{font-size:15px;padding:4px 10px}header{gap:6px}.hright{gap:5px}}
 #levels{max-width:560px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:8px 16px 0;scrollbar-width:none}
 #levels::-webkit-scrollbar{display:none}
 .lvb{flex:0 0 auto;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:6px 12px;font-size:16px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;text-align:left}
@@ -57,9 +73,13 @@ background:color-mix(in srgb,var(--c) 16%,var(--card));color:color-mix(in srgb,v
 .dots s.on{background:var(--c)}
 </style>
 <header>
-  <h1><span class="logo" aria-hidden="true"><i>A</i><i>B</i><i>C</i></span>소리놀이</h1>
+  <div class="hrow1"><h1 aria-label="YES! 연서·예서 English Study"><span class="acr" aria-hidden="true"><i>Y</i><span class="ko">연서·예서</span></span><span class="acr" aria-hidden="true"><i>E</i><span>nglish</span></span><span class="acr" aria-hidden="true"><i>S</i><span>tudy</span></span></h1></div>
+  <div class="hright">
+  <button class="wallet" id="wallet" aria-label="용돈 장부 열기·정산">💰 0원</button>
+  <button class="hbtn shopb2" id="hshop" aria-label="쇼핑하기"><span>🛍️</span> 쇼핑<span class="lg">하기</span></button>
+  <button class="hbtn rwb2" id="hrw" aria-label="보상 안내"><span>🎁</span> 보상<span class="lg"> 안내</span></button>
   <button class="speed" id="speed" aria-label="말하기 속도 바꾸기">느리게</button>
-  <button class="wallet" id="wallet" aria-label="용돈 장부 열기">💰 0원</button>
+  </div>
 </header>
 <nav id="levels" aria-label="레벨 고르기"></nav>
 <nav id="strip" aria-label="단원 고르기"></nav>
@@ -564,8 +584,7 @@ function paintTop(){
     b.innerHTML='Lv.'+(li+1)+' '+x[0]+'<b>'+(op?lvDone(li)+' / '+LVU[li].length+' 단원':'잠김')+'</b>';
     b.onclick=function(){if(!unlocked(li)){toast(lockMsg(li));return;}lv=li;if(x[2]&&lvDone(li)===0)go('intro:'+li);else go('unit:'+firstOpen(li));};lvEl.appendChild(b);});
   var nb=document.createElement('button'),on=openNotes();nb.className='lvb nt';nb.setAttribute('aria-current',page==='notes'?'true':'false');nb.innerHTML='📒 오답 노트<b>'+(on?'복습할 단어 '+on+'개':'틀린 문제 모음')+'</b>';nb.onclick=function(){go('notes');};lvEl.appendChild(nb);
-  var sb=document.createElement('button');sb.className='lvb sh';sb.innerHTML='🛍️ 쇼핑하기<b>'+won(Math.max(0,earned()-paid()))+'원으로</b>';sb.onclick=openShop;lvEl.appendChild(sb);
-  var rb=document.createElement('button');rb.className='lvb rw';rb.setAttribute('aria-current',page==='reward'?'true':'false');rb.innerHTML='🎁 보상 안내<b>모두 끝내면 '+won(unitMax()+bonusMax())+'원</b>';rb.onclick=function(){go('reward');};lvEl.appendChild(rb);
+  var hr=$('#hrw');if(hr)hr.setAttribute('aria-pressed',page==='reward'?'true':'false');
   strip.innerHTML='';var op=unlocked(lv);
   if(LEVELS[lv][2]){var ib=document.createElement('button');ib.className='blk vow';ib.style.setProperty('--c','var(--c4)');ib.textContent=lv===1?'모음 알기':'매직 e';ib.setAttribute('aria-current',intro===lv?'true':'false');ib.onclick=function(){go('intro:'+lv);};strip.appendChild(ib);}
   LVU[lv].forEach(function(i){var u=UNITS[i],p=prog[u.key]||{},b=document.createElement('button');
@@ -577,7 +596,7 @@ function paintTop(){
   tb.textContent='평가';tb.setAttribute('aria-label','Lv.'+(lv+1)+' 레벨 평가'+(tp?' 통과':to?'':' 잠김'));tb.setAttribute('aria-current',(page==='test'||page==='review')&&tlv===lv?'true':'false');
   tb.onclick=function(){go('test:'+lv);};strip.appendChild(tb);
   var c=strip.querySelector('[aria-current="true"]');if(c&&c.scrollIntoView)c.scrollIntoView({inline:'center',block:'nearest'});
-  var lc=lvEl.querySelector('[aria-current="true"]');if(page==='reward')lc=lvEl.lastChild;if(page==='notes')lc=lvEl.lastChild.previousSibling.previousSibling;if(lc&&lc.scrollIntoView)lc.scrollIntoView({inline:'nearest',block:'nearest'});
+  var lc=lvEl.querySelector('[aria-current="true"]');if(page==='notes')lc=lvEl.lastChild;if(lc&&lc.scrollIntoView)lc.scrollIntoView({inline:'nearest',block:'nearest'});
 }
 function paintTabs(){var tb=$('#tabs');var hide=intro>=0||!!page;tb.style.display=hide?'none':'';if(hide)return;var p=prog[U().key]||{};
   tabsEl.innerHTML='';STEPS.forEach(function(s,j){var b=document.createElement('button');b.className='tab';b.setAttribute('role','tab');b.style.setProperty('--c',col(U().ci));
@@ -684,14 +703,16 @@ function pinForgot(){
   $('#pback').onclick=function(){openLedger();};
 }
 var SHOP=['티니핑','포켓몬스터','장난감'];
-function shopURL(term,amt){return 'https://search.shopping.naver.com/search/all?query='+encodeURIComponent(term+' '+amt+'원');}
+function shopURL(term,amt){return 'https://search.shopping.naver.com/search/all?query='+encodeURIComponent(term)+'&maxPrice='+amt;}
 function openShop(){var amt=Math.max(0,earned()-paid());
   showPM('<h2>🛍️ 쇼핑하기</h2><p class="lead">지금 모은 돈 <b>'+won(amt)+'원</b>으로 살 수 있는 장난감을 네이버 쇼핑에서 찾아봐요.</p>'+
-  (amt>0?'<div class="shop">'+SHOP.map(function(t){return '<a class="btn go shopb" href="'+shopURL(t,amt)+'" target="_blank" rel="noopener">'+t+'<small>“'+esc(t+' '+amt+'원')+'” 검색</small></a>';}).join('')+'</div>'+
-    '<p class="small">버튼을 누르면 네이버 쇼핑이 새 창으로 열려요. 갖고 싶은 게 생기면 부모님께 보여 드려요.</p>'
+  (amt>0?'<div class="shop">'+SHOP.map(function(t){return '<a class="btn go shopb" href="'+shopURL(t,amt)+'" target="_blank" rel="noopener">'+t+'<small>'+won(amt)+'원 이하 상품만 보기</small></a>';}).join('')+'</div>'+
+    '<p class="small">버튼을 누르면 네이버 쇼핑이 새 창으로 열리고, 가격 필터가 '+won(amt)+'원 이하로 맞춰져 있어요. 배송비는 따로 들 수 있어요. 갖고 싶은 게 생기면 부모님께 보여 드려요.</p>'
    :'<p class="small">아직 모은 돈이 없어요. 단원을 끝내면 돈이 모여요.</p>')+
   '<button class="btn" id="pclose">닫기</button>');}
 $('#wallet').onclick=function(){openLedger();};
+$('#hshop').onclick=openShop;
+$('#hrw').onclick=function(){go('reward');};
 pm.onclick=function(e){if(e.target===pm)closeParent();};
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pm.hidden)closeParent();});
 
