@@ -181,6 +181,8 @@ background:color-mix(in srgb,var(--c) 16%,var(--card));color:color-mix(in srgb,v
 #tabs>div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .tab{min-height:56px;border-radius:14px;border:2px solid transparent;border-bottom:5px solid var(--line);background:none;font-size:18px;display:flex;align-items:center;justify-content:center;gap:5px;padding:4px}
 .tab i{font-style:normal;font-family:var(--letter);font-weight:700;font-size:13px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--ink)}
+.tab.locked{opacity:.45}
+.tab.locked i{background:none;font-size:12px}
 .tab i.done{background:var(--ok);color:#fff}
 .tab[aria-selected="true"]{background:color-mix(in srgb,var(--c) 18%,var(--card));border-color:color-mix(in srgb,var(--c) 45%,var(--card));border-bottom-color:var(--c)}
 #toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,20px);background:var(--ink);color:var(--card);padding:10px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:6;white-space:nowrap}
@@ -492,6 +494,11 @@ function noMicNote(){return dictState==='none'?'<div class="warn">이 브라우�
 var page=null,cur=0,intro=-1,lv=0,step='learn',sel=-1,hint=false,writeCase='U',vsel=0,quiz=null,vt=0,spell=null;
 var STEPS=[['learn','배우기'],['write','쓰기'],['read','읽기'],['speak','말하기']];
 function U(){return UNITS[cur];}
+var NEED={learn:'배우기에서 단어 5개를 모두 따라 말해야',write:'쓰기를 모두 끝내야',read:'읽기를 통과해야'};
+function stepIdx(k){for(var i=0;i<STEPS.length;i++)if(STEPS[i][0]===k)return i;return 0;}
+function stepOpen(u,k){if(prog._free)return true;var p=prog[u.key]||{};for(var j=0;j<stepIdx(k);j++)if(!p[STEPS[j][0]])return false;return true;}
+function firstTodo(u){var p=prog[u.key]||{};for(var j=0;j<STEPS.length;j++)if(!p[STEPS[j][0]])return STEPS[j][0];return 'learn';}
+function stepLockMsg(u,k){var p=prog[u.key]||{};for(var j=0;j<stepIdx(k);j++){var s=STEPS[j][0];if(!p[s])return NEED[s]+' '+STEPS[stepIdx(k)][1]+'가 열려요.';}return '';}
 function msg(t,c){var m=$('#msg');if(m){m.textContent=t;m.className='msg '+(c||'');}}
 function nextBtn(label,go){return '<button class="btn go next" data-go="'+go+'">'+label+' ▶</button>';}
 function nextUnitGo(){var u=U(),n=cur+1;
@@ -519,13 +526,13 @@ function paintTop(){
 }
 function paintTabs(){var tb=$('#tabs');var hide=intro>=0||!!page;tb.style.display=hide?'none':'';if(hide)return;var p=prog[U().key]||{};
   tabsEl.innerHTML='';STEPS.forEach(function(s,j){var b=document.createElement('button');b.className='tab';b.setAttribute('role','tab');b.style.setProperty('--c',col(U().ci));
-    b.setAttribute('aria-selected',s[0]===step?'true':'false');b.innerHTML='<i class="'+(p[s[0]]?'done':'')+'">'+(p[s[0]]?'✓':(j+1))+'</i>'+s[1];b.onclick=function(){go(s[0]);};tabsEl.appendChild(b);});}
+    b.setAttribute('aria-selected',s[0]===step?'true':'false');var lk=!stepOpen(U(),s[0]);if(lk)b.classList.add('locked');b.setAttribute('aria-disabled',lk?'true':'false');b.innerHTML='<i class="'+(p[s[0]]?'done':'')+'">'+(p[s[0]]?'✓':lk?'🔒':(j+1))+'</i>'+s[1];b.onclick=function(){go(s[0]);};tabsEl.appendChild(b);});}
 function go(g){
   if(g==='reward'){page='reward';render();window.scrollTo(0,0);return;}
   page=null;
-  if(g.indexOf('unit:')===0){var parts=g.split(':'),n=+parts[1];if(!unlocked(UNITS[n].lv)){toast(lockMsg(UNITS[n].lv));return;}cur=n;intro=-1;lv=UNITS[n].lv;if(parts[2])step=parts[2];}
+  if(g.indexOf('unit:')===0){var parts=g.split(':'),n=+parts[1];if(!unlocked(UNITS[n].lv)){toast(lockMsg(UNITS[n].lv));return;}cur=n;intro=-1;lv=UNITS[n].lv;if(parts[2])step=parts[2];if(!stepOpen(U(),step))step=firstTodo(U());}
   else if(g.indexOf('intro:')===0){intro=+g.slice(6);lv=intro;}
-  else step=g;
+  else{if(intro<0&&!page&&!stepOpen(U(),g)){toast(stepLockMsg(U(),g));tone([220]);return;}step=g;}
   sel=-1;hint=false;quiz=null;spell=null;render();window.scrollTo(0,0);
 }
 function render(){
@@ -595,10 +602,12 @@ function settingsMenu(){
   showPM('<h2>부모님 설정</h2>'+
   '<div class="setrow"><div><b>부모님 비밀번호</b><span class="small">정산하고 설정을 열 때 필요해요</span></div><button class="btn" id="pchg">바꾸기</button></div>'+
   '<div class="setrow"><div><b>레벨 잠금</b><span class="small">'+(prog._open?'지금: 모든 레벨이 열려 있어요':'지금: 앞 레벨을 100% 끝내야 열려요')+'</span></div><button class="btn" id="popen">'+(prog._open?'잠금 켜기':'모두 열기')+'</button></div>'+
+  '<div class="setrow"><div><b>단계 순서 잠금</b><span class="small">'+(prog._free?'지금: 꺼짐 (아무 단계나 열림)':'지금: 켜짐 (배우기→쓰기→읽기→말하기 순서)')+'</span></div><button class="btn" id="pfree">'+(prog._free?'켜기':'끄기')+'</button></div>'+
   '<p class="small">레벨을 모두 열어도 레벨 업 포상금은 아이가 레벨을 직접 다 끝냈을 때만 쌓여요.</p>'+
   '<button class="btn" id="pback">용돈 장부로</button><button class="btn" id="pclose">닫기</button>');
   $('#pchg').onclick=function(){pinCreate(settingsMenu,null,settingsMenu);};
   $('#popen').onclick=function(){prog._open=!prog._open;save();render();settingsMenu();toast(prog._open?'모든 레벨을 열었어요':'레벨 잠금을 켰어요');};
+  $('#pfree').onclick=function(){prog._free=!prog._free;save();render();settingsMenu();toast(prog._free?'단계 순서 잠금을 껐어요':'단계 순서 잠금을 켰어요');};
   $('#pback').onclick=function(){openLedger();};
 }
 function pinForgot(){
@@ -858,6 +867,7 @@ function viewMagic(){
 /* ---------- boot ---------- */
 function init(){
   try{var ps=JSON.parse(localStorage.getItem(KEY+'-pos')||'null');if(ps&&ps.cur>=0&&ps.cur<UNITS.length&&unlocked(UNITS[ps.cur].lv)){cur=ps.cur;intro=ps.intro>0&&ps.intro<LEVELS.length?ps.intro:-1;if(STEPNAME[ps.step])step=ps.step;}}catch(e){}
+  if(!stepOpen(U(),step))step=firstTodo(U());
   lv=intro>=0?intro:U().lv;render();
   var c=window.claude;
   if(c&&c.use){
